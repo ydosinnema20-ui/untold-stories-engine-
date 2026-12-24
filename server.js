@@ -15,9 +15,25 @@ const server = http.createServer(async (req,res) => {
   if(req.method==="OPTIONS"){res.writeHead(204,{"access-control-allow-origin":"*","access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":"content-type"});return res.end();}
   const url = new URL(req.url,"http://localhost");
   if(req.method==="GET" && url.pathname==="/health") return json(res,200,{ok:true,service:"untold-stories-api",version:"0.1.0"});
-  if(req.method==="GET" && url.pathname==="/api/status") return json(res,200,{aiProviderConfigured:requiredEnv.every(k=>Boolean(process.env[k])),configured:requiredEnv.filter(k=>Boolean(process.env[k])).map(k=>k.replace("AI_","")),youtubeConfigured:Boolean(process.env.YOUTUBE_CLIENT_ID&&process.env.YOUTUBE_CLIENT_SECRET),message:"Secret values are never returned."});
+  if(req.method==="GET" && url.pathname==="/api/status") return json(res,200,{aiProviderConfigured:requiredEnv.every(k=>Boolean(process.env[k])),templateGeneratorAvailable:true,configured:requiredEnv.filter(k=>Boolean(process.env[k])).map(k=>k.replace("AI_","")),youtubeConfigured:Boolean(process.env.YOUTUBE_CLIENT_ID&&process.env.YOUTUBE_CLIENT_SECRET),message:"Free template generation is available; external AI is optional."});
   if(req.method==="POST" && url.pathname==="/api/story/generate"){
-    if(!requiredEnv.every(k=>Boolean(process.env[k]))) return json(res,503,{error:"AI provider is not configured",required:requiredEnv,message:"Add provider credentials as private Render environment variables. Do not put API keys in the website or GitHub."});
+    if(!requiredEnv.every(k=>Boolean(process.env[k]))){
+      const body=await readBody(req);
+      const {title,genre="Mystery",format="YouTube Short (under 60 sec)",premise=""}=body;
+      if(!title || !String(title).trim()) return json(res,400,{error:"A story title is required."});
+      const seed=(title+" "+premise+" "+genre).toLowerCase();
+      const choose=items=>items[Math.abs([...seed].reduce((a,c)=>(a*31+c.charCodeAt(0))|0,7))%items.length];
+      const person=choose(["Maya","Ethan","Lena","Noah","Iris","Daniel"]);
+      const place=choose(["an abandoned railway station","a quiet coastal town","a locked room in an old hotel","a remote village","an empty apartment building"]);
+      const object=choose(["a voicemail dated tomorrow","a photograph with one face scratched out","a key that fits no known door","a notebook filled with their handwriting","a clock that stops at the same minute"]);
+      const secret=choose(["the messages were being sent by their future self","the town had been repeating the same day without noticing","the missing person had never left the building","every clue had been planted to protect someone they loved","the narrator was the only person who remembered what really happened"]);
+      const setup=premise.trim()||person+" discovers "+object+" inside "+place;
+      const hook="The strangest part wasn't what "+person+" found. It was that someone had clearly been waiting for them to find it.";
+      const narration=[hook,setup+". At first, it seemed harmless. But every new clue raised a question that was harder to ignore. The lights flickered. A door that had always been locked stood open. Somewhere nearby, a familiar voice whispered a warning.",person+" tried to leave, but the evidence kept leading back to the same place. One detail finally stood out: "+object+". It connected every strange event, including the one "+person+" had spent years trying to forget.","Then the truth became impossible to deny: "+secret+". The danger had never been where "+person+" expected it. It had been hiding in plain sight.","And just when "+person+" thought it was over, one final message appeared: \"You weren't supposed to remember.\""].join("\n\n");
+      const visual_beats=[{narration:hook,visual_prompt:"Cinematic vertical establishing shot of "+place+", atmospheric fog, dramatic practical lighting, no text."},{narration:setup,visual_prompt:"Close-up of "+object+" discovered by a lone protagonist, suspenseful film lighting, vertical 9:16."},{narration:"Every new clue raised a question.",visual_prompt:"Cinematic montage of flickering lights, a slowly opening door and an empty corridor, vertical 9:16."},{narration:"Then the truth became impossible to deny.",visual_prompt:"Emotional close-up of protagonist realizing the hidden truth, subtle camera push-in, vertical 9:16."},{narration:"You weren't supposed to remember.",visual_prompt:"Final eerie shot: phone screen glowing in darkness, silhouette in background, cut to black, vertical 9:16."}];
+      const story={hook,narration,visual_beats,twist:secret,ending:"The final message appeared: You weren't supposed to remember.",title,description:"An original suspense story from UNTOLD STORIES. Every story has a secret.",hashtags:["#shorts","#mystery","#storytime","#untoldstories"]};
+      return json(res,200,{ok:true,story,model:"UNTOLD template engine",mode:"template",notice:"Created with a free structured template engine, not a generative AI model."});
+    }
     try{
       const body=await readBody(req);
       const {title,genre="Mystery",format="YouTube Short (under 60 sec)",premise="",tone="Suspenseful"}=body;
