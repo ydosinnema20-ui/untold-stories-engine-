@@ -103,5 +103,5 @@ for i in range(1,5):
     ]
     subprocess.run(cmd,check=True)
 with open("output/scenes/list.txt","w") as f:
-    for i in range(1,5): f.write(f"file 'clip{i}.mp4'\\n")
+    for i in range(1,5): f.write(f"file 'clip{i}.mp4'\n")
 subprocess.run(["ffmpeg","-y","-hide_banner","-loglevel","error","-f","concat","-safe","0","-i","output/scenes/list.txt","-c","copy","output/animated-background.mp4"],check=True)
