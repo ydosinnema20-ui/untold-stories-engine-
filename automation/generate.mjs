@@ -33,5 +33,5 @@ for (const sentence of sentences) {
 fs.mkdirSync("output",{recursive:true});
 fs.writeFileSync("output/narration.txt",story);
 fs.writeFileSync("output/captions.srt",srt);
-fs.writeFileSync("output/story.json",JSON.stringify({title,genre,story,hashtags:["#shorts","#mystery","#storytime","#untoldstories"],generatedAt:new Date().toISOString(),voice:"eSpeak NG English (US), synthetic"},null,2));
+fs.writeFileSync("output/story.json",JSON.stringify({title,genre,story,hashtags:["#shorts","#mystery","#storytime","#untoldstories"],generatedAt:new Date().toISOString(),voice:"Piper neural TTS, en_US-lessac-medium"},null,2));
 fs.writeFileSync("output/title.txt",title);
