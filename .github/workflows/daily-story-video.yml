@@ -35,28 +35,36 @@ concurrency:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-      - name: Install free video and voice tools
+      - name: Install free video and neural voice tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core
+          sudo apt-get install -y ffmpeg fonts-dejavu-core python3-venv curl
+          python3 -m venv .venv
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip install piper-tts pillow
+          mkdir -p output/voices
+          curl -L --fail --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx?download=true" -o output/voices/en_US-lessac-medium.onnx
+          curl -L --fail --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json?download=true" -o output/voices/en_US-lessac-medium.onnx.json
       - name: Generate story, narration and captions
         env:
           STORY_TITLE: ${{ inputs.title }}
           STORY_PREMISE: ${{ inputs.premise }}
           STORY_GENRE: ${{ inputs.genre }}
         run: node automation/generate.mjs
-      - name: Create voice-over
-        run: espeak-ng -v en-us -s 148 -p 42 -a 175 -f output/narration.txt -w output/voice.wav
-      - name: Render vertical video
+      - name: Create natural neural voice-over
+        run: .venv/bin/piper --model output/voices/en_US-lessac-medium.onnx --config output/voices/en_US-lessac-medium.onnx.json --output_file output/voice.wav < output/narration.txt
+      - name: Create illustrated animated scenes
+        run: .venv/bin/python automation/render.py
+      - name: Render final vertical video
         run: |
           DURATION=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 output/voice.wav)
-          ffmpeg -y -f lavfi -i "color=c=#111326:s=1080x1920:r=30:d=${DURATION}" -i output/voice.wav \
-            -vf "drawbox=x=70:y=180:w=940:h=5:color=#a78bfa@0.9:t=fill,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='UNTOLD STORIES':fontcolor=white:fontsize=48:x=(w-text_w)/2:y=90,subtitles=output/captions.srt:force_style='FontName=DejaVu Sans,FontSize=22,PrimaryColour=&H00FFFFFF,OutlineColour=&H80000000,BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV=300'" \
-            -c:v libx264 -preset veryfast -pix_fmt yuv420p -r 30 -c:a aac -b:a 160k -shortest -movflags +faststart output/untold-stories.mp4
+          ffmpeg -y -i output/animated-background.mp4 -i output/voice.wav \
+            -vf "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='UNTOLD STORIES':fontcolor=white:fontsize=48:x=(w-text_w)/2:y=90:shadowcolor=black:shadowx=2:shadowy=2,drawbox=x=70:y=180:w=940:h=4:color=#a78bfa@0.9:t=fill,subtitles=output/captions.srt:force_style='FontName=DejaVu Sans,FontSize=22,PrimaryColour=&H00FFFFFF,OutlineColour=&H80000000,BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV=300'" \
+            -t "$DURATION" -c:v libx264 -preset veryfast -pix_fmt yuv420p -r 30 -c:a aac -b:a 160k -shortest -movflags +faststart output/untold-stories.mp4
       - name: Upload finished video and source files
         uses: actions/upload-artifact@v4
         with:
