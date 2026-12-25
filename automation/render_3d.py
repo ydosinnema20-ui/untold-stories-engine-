@@ -1,6 +1,6 @@
 import bpy, math, json, os, subprocess
 from mathutils import Vector
-W,H,FPS=480,854,12
+W,H,FPS=360,640,8
 os.makedirs("output/scenes",exist_ok=True)
 story=json.load(open("output/story.json",encoding="utf-8"))
 t=story.get("title","").lower()
@@ -37,7 +37,7 @@ def setup():
  bpy.ops.object.select_all(action="SELECT");bpy.ops.object.delete(use_global=False)
  s=bpy.context.scene;s.render.engine="BLENDER_WORKBENCH";s.render.resolution_x=W;s.render.resolution_y=H;s.render.resolution_percentage=100;s.render.fps=FPS;s.frame_start=1;s.frame_end=frames
  s.render.image_settings.file_format="PNG";s.render.image_settings.color_mode="RGB"
- s.display.shading.light="STUDIO";s.display.shading.color_type="MATERIAL";s.display.shading.show_shadows=True;s.display.shading.show_cavity=True;s.display.shading.cavity_type="BOTH";s.view_settings.view_transform="Standard"
+ s.display.shading.light="STUDIO";s.display.shading.color_type="MATERIAL";s.display.shading.show_shadows=False;s.display.shading.show_cavity=False;s.view_settings.view_transform="Standard"
  s.world.color=(.015,.018,.04);cube("Floor",(0,0,-.18),(14,14,.3),floor)
  cube("Back wall",(0,2.7,2.3),(9,.3,5),wall);cube("Left wall",(-4.5,0,2.3),(.3,5,5),navy);cube("Right wall",(4.5,0,2.3),(.3,5,5),navy)
  cube("Door frame",(0,2.48,1.35),(1.6,.12,2.7),violet);cube("Dark doorway",(0,2.38,1.35),(1.3,.08,2.4),navy)
@@ -68,9 +68,12 @@ def build(i):
   bpy.ops.mesh.primitive_cylinder_add(vertices=48,radius=.9,depth=.12,location=(0,2.45,2.3),rotation=(math.pi/2,0,0));bpy.context.object.data.materials.append(amber)
   cube("Clock hand",(0,2.35,2.55),(.05,.05,.55),violet);actor(-.9,-1.1)
  cube("Brand accent",(2.7,2.45,.12),(.8,.06,.08),violet)
- s=bpy.context.scene;s.frame_set(1);folder=f"output/scenes/scene{i+1}";os.makedirs(folder,exist_ok=True);s.render.filepath=folder+"/frame_";bpy.ops.render.render(animation=True)
+ s=bpy.context.scene;s.frame_set(1);folder=f"output/scenes/scene{i+1}";os.makedirs(folder,exist_ok=True);s.render.filepath=folder+"/frame_";
+ for frame in range(1,frames+1):
+  s.frame_set(frame);s.render.filepath=f"{folder}/frame_{frame:04d}.png";bpy.ops.render.render(write_still=True)
  mp4=f"output/scenes/scene{i+1}.mp4"
  subprocess.run(["ffmpeg","-y","-hide_banner","-loglevel","error","-framerate",str(FPS),"-i",folder+"/frame_%04d.png","-c:v","libx264","-pix_fmt","yuv420p","-r",str(FPS),mp4],check=True)
+ bpy.ops.object.select_all(action="SELECT");bpy.ops.object.delete(use_global=False);bpy.context.scene.camera=None
  return mp4
 clips=[build(i) for i in range(4)]
 with open("output/scenes/list.txt","w") as f:
