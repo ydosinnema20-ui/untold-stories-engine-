@@ -1,6 +1,6 @@
 import bpy, math, json, os, subprocess
 from mathutils import Vector
-W,H,FPS=480,854,12
+W,H,FPS=480,854,30
 os.makedirs("output/scenes",exist_ok=True)
 story=json.load(open("output/story.json",encoding="utf-8"))
 t=story.get("title","").lower()
@@ -44,7 +44,7 @@ def actor(x,y,coat=shirt):
   part("Shin",(0,0,-.17),(.25,.34,.38),pants,knee)
   part("Sneaker",(0,-.12,-.39),(.33,.56,.20),black,knee)
   for joint in (shoulder,elbow,hip,knee):joint.rotation_mode="XYZ"
-  for f in range(1,frames+1,max(1,frames//20)):
+  for f in range(1,frames+1):
    phase=(f/max(1,frames-1))*math.pi*4
    swing=math.sin(phase)
    shoulder.rotation_euler.x=-side*swing*.48
@@ -52,7 +52,7 @@ def actor(x,y,coat=shirt):
    hip.rotation_euler.x=side*swing*.48
    knee.rotation_euler.x=max(0,math.cos(phase))*-.42
    for joint in (shoulder,elbow,hip,knee):joint.keyframe_insert(data_path="rotation_euler",frame=f)
- for f in range(1,frames+1,max(1,frames//20)):
+ for f in range(1,frames+1):
   phase=(f/max(1,frames-1))*math.pi*4
   root.location=(x+.08*math.sin(phase*.5),y-.28*(f/max(1,frames-1)),.025+.035*(1+math.cos(phase*2)))
   root.rotation_euler.z=.035*math.sin(phase*.5)
@@ -70,6 +70,11 @@ def camera(target=(0,0,1.4),loc=(3.6,-8,3.2)):
   c.keyframe_insert(data_path="location",frame=f);c.keyframe_insert(data_path="rotation_euler",frame=f)
   c.data.lens=lens;c.data.keyframe_insert(data_path="lens",frame=f)
  s.camera=c
+ for fc in c.animation_data.action.fcurves:
+  for kp in fc.keyframe_points:
+   kp.interpolation="BEZIER"
+   kp.handle_left_type="AUTO_CLAMPED"
+   kp.handle_right_type="AUTO_CLAMPED"
 def setup():
  bpy.ops.object.select_all(action="SELECT");bpy.ops.object.delete(use_global=False)
  s=bpy.context.scene;s.render.engine="BLENDER_WORKBENCH";s.render.resolution_x=W;s.render.resolution_y=H;s.render.resolution_percentage=100;s.render.fps=FPS;s.frame_start=1;s.frame_end=frames
