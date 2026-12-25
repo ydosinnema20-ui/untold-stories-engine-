@@ -1,61 +1,56 @@
 # UNTOLD STORIES
 
-A faceless storytelling studio with a free, scheduled video-production workflow.
+A faceless English-language storytelling channel with a scheduled, no-monthly-fee video workflow.
 
-## Current components
-- Static studio dashboard on Render.
-- Browser-local story library with JSON export (not yet shared across devices).
-- Node API with health/status endpoints and story generation.
-- No-cost template-based story generation when no external AI provider is configured. This is structured template writing, not a generative AI model.
-- Optional OpenAI-compatible AI integration, disabled until private credentials are configured.
-- GitHub Actions workflow that creates a vertical MP4 every day at 13:00 UTC and on manual request.
-- Video workflow uses FFmpeg, four illustrated scenes with slow camera movement, and Piper neural English narration; artifacts are retained for 7 days.
-- YouTube upload and analytics are not connected. Videos must currently be downloaded from Actions and uploaded manually.
+## Daily publishing workflow
+- GitHub Actions starts the workflow daily at 13:00 UTC (14:00 in Dutch winter time, 15:00 in summer time).
+- The workflow creates an original mystery/suspense story, English narration, sentence-timed captions, illustrated vertical scenes with slow camera movement, and a 1080×1920 MP4.
+- Piper neural text-to-speech generates the English voice-over.
+- The finished MP4 is uploaded automatically to the connected UNTOLD STORIES YouTube channel with public visibility.
+- GitHub Actions retains the source/output artifact for 7 days.
+- Scheduled GitHub Actions runs can be delayed during busy periods or disabled by GitHub after prolonged repository inactivity. A successful workflow run is required for a successful upload.
 
-## Run video production now
+## Story quality
+- The free local story generator uses several distinct story blueprints rather than one repeated plot structure.
+- Each story has a direct opening hook, a concrete clue, escalation, a reveal and a final payoff.
+- A word-count check prevents stories that are too short or too long from proceeding.
+- The workflow does not use a paid generative AI API. A future optional AI provider can be configured through private Render environment variables, but is not required for daily production.
+
+## Run video production manually
 1. Open [Daily story video workflow](https://github.com/ydosinnema20-ui/untold-stories-engine-/actions/workflows/daily-story-video.yml).
 2. Select **Run workflow**.
 3. Optionally enter a title, premise and genre.
-4. Open the completed run and download the `untold-stories-<run number>` artifact.
-
-The workflow also runs daily at 13:00 UTC. GitHub scheduled workflows can be delayed during busy periods and may be disabled by GitHub if a repository has prolonged inactivity.
+4. Open the completed run to inspect its status and download the `untold-stories-<run number>` artifact.
 
 ## API
-- `GET /health` — health check.
+- `GET /health` — API health check.
 - `GET /api/status` — reports configured integrations without exposing secrets.
-- `POST /api/story/generate` — returns a template-generated story at no API cost, or uses the optional AI provider when configured.
+- `POST /api/story/generate` — returns a free template-generated story, or uses the optional AI provider when configured.
+- `POST /api/youtube/upload` — uploads a completed MP4 to YouTube as public; requires the private upload secret and OAuth credentials.
 
-Example request:
-```json
-{
-  "title": "The Last Message",
-  "genre": "Mystery",
-  "format": "YouTube Short (under 60 sec)",
-  "premise": "A woman receives a text from a number disconnected years ago.",
-  "tone": "Suspenseful"
-}
-```
-
-## Optional private Render environment variables
-Set only in Render's private environment settings, never in Git:
+## Private Render environment variables
+Optional AI integration:
 - `AI_API_KEY`
 - `AI_BASE_URL`
 - `AI_MODEL`
 
-These are optional; the free template engine works without them.
+YouTube upload:
+- `YOUTUBE_CLIENT_ID`
+- `YOUTUBE_CLIENT_SECRET`
+- `YOUTUBE_REFRESH_TOKEN`
+- `YOUTUBE_UPLOAD_SECRET` (the matching secret is stored in GitHub Actions)
 
-## Known limitations
-- The template story engine produces repeatable story structures; it is not equivalent to a creative LLM.
-- eSpeak NG voice is synthetic and may sound robotic.
-- Video visuals are currently typography-led, not AI-generated cinematic footage.
-- GitHub Actions stores MP4 artifacts for 7 days; no permanent media library is configured.
-- No YouTube OAuth, automatic publishing, channel analytics, or retention-based optimization is configured.
-- Browser-local stories are not synchronized to the API or database.
+Never put secrets in Git or share them in chat.
 
-## Next implementation stages
-1. Add a persistent database and connect studio records to it.
-2. Continue improving illustrated scenes, motion, captions and sound design using free tools.
-3. Add optional YouTube OAuth, upload and scheduling after the channel owner authorizes it.
-4. Add analytics and measured content optimization.
+## Limitations
+- Views, subscribers and revenue are not guaranteed. YouTube distribution depends on viewer response and platform recommendations.
+- Public view counts do not provide private retention, swipe-away or impression data. Those require channel-owner analytics access.
+- The story generator is a free rule-based system, not a generative AI writer. Its blueprints are varied but still need ongoing editorial improvement.
+- Visual scenes are illustrated and animated with camera movement; they are not generated cinematic footage.
+- The channel's private YouTube Analytics are not yet connected to the vidIQ audit integration.
 
-A target such as 30 million views/month is an ambition, not a guaranteed outcome. No system can guarantee views.
+## Optimization priorities
+1. Improve story originality, hooks, clarity and narrative payoff.
+2. Make each illustrated scene match the story's setting and key objects.
+3. Measure Shorts stayed-to-watch, average view duration and retention once owner analytics are connected.
+4. Test story topics, titles and opening lines using actual viewer response.
