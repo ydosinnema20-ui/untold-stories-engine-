@@ -4,7 +4,7 @@ A faceless English-language storytelling channel with a scheduled, no-monthly-fe
 
 ## Daily publishing workflow
 - GitHub Actions starts the workflow daily at 13:00 UTC (14:00 in Dutch winter time, 15:00 in summer time).
-- The workflow creates an original mystery/suspense story, English narration, sentence-timed captions, illustrated vertical scenes with slow camera movement, and a 1080×1920 MP4.
+- The workflow creates an original mystery/suspense story, English narration, sentence-timed captions, procedurally generated 3D block-character scenes rendered headlessly with Blender, and a 1080×1920 MP4.
 - Piper neural text-to-speech generates the English voice-over.
 - The finished MP4 is uploaded automatically to the connected UNTOLD STORIES YouTube channel with public visibility.
 - GitHub Actions retains the source/output artifact for 7 days.
