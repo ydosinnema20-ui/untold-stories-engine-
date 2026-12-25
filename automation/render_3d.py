@@ -91,8 +91,6 @@ def setup():
  area("Cool cinematic key",(-3,-4,5),850,(.42,.52,1),5,(0,0,1))
  area("Warm story rim",(3,1,4),1100,(1,.48,.20),3,(0,0,1.3))
  area("Soft front fill",(0,-5,2.8),350,(.62,.68,1),4,(0,0,1.2))
- cube("Back wall",(0,2.7,2.3),(9,.3,5),wall);cube("Left wall",(-4.5,0,2.3),(.3,5,5),navy);cube("Right wall",(4.5,0,2.3),(.3,5,5),navy)
- cube("Door frame",(0,2.48,1.35),(1.6,.12,2.7),violet);cube("Dark doorway",(0,2.38,1.35),(1.3,.08,2.4),navy)
  camera()
 def build(i):
  setup()
@@ -191,7 +189,95 @@ def build(i):
   for x in (-2.4,2.4):cube("Alley wall",(x,1.2,1.8),(.25,4,3.6),wall)
   cube("Glowing 8:41 clock",(0,2.05,2.7),(1.1,.06,.35),amber);actor(0,-1.1)
  else:
-  actor(-.9,-1.1)
+  beat=story.get("visual_beats",[{}]*5)[i]
+  prompt=(beat.get("visual_prompt","")+" "+story.get("location","")).lower()
+  location=story.get("location","mysterious location").lower()
+  # Build a different physical environment from the actual story location.
+  if "aquarium" in location:
+   for x in (-2.8,-1.4,0,1.4,2.8):
+    cube("Aquarium glass tank",(x,2.0,1.8),(.95,.12,2.7),violet);cube("Tank glow",(x,1.9,.8),(.7,.04,.08),amber)
+  elif "observatory" in location:
+   bpy.ops.mesh.primitive_uv_sphere_add(segments=24,ring_count=12,radius=2.2,location=(0,2.2,2.4));dome=bpy.context.object;dome.name="Observatory dome";dome.scale=(1.8,.22,1.2);dome.data.materials.append(wall)
+   cube("Telescope tube",(0,1.7,1.8),(2.5,.28,.28),amber)
+  elif "car park" in location:
+   for x in (-3,-1.5,1.5,3):cube("Parking pillar",(x,1.8,1.7),(.35,.35,3.4),wall)
+   for x in (-1.8,1.6):cube("Parked car",(x,.8,.55),(1.3,2.2,.65),pants)
+  elif "lighthouse" in location:
+   bpy.ops.mesh.primitive_cylinder_add(vertices=32,radius=1.35,depth=4,location=(0,2,2));bpy.context.object.name="Lighthouse tower";bpy.context.object.data.materials.append(wall)
+   cube("Lantern light",(0,.5,3.3),(1.5,.3,.2),amber)
+  elif "amusement" in location:
+   for x in (-2,-1,0,1,2):cube("Ferris wheel support",(x,2,1.8),(.12,.12,3.6),violet)
+   bpy.ops.mesh.primitive_torus_add(major_radius=1.35,minor_radius=.07,location=(0,2,2.2),rotation=(math.pi/2,0,0));bpy.context.object.name="Ferris wheel";bpy.context.object.data.materials.append(amber)
+  elif "motel" in location or "hotel" in location:
+   for x in (-3,-1.5,0,1.5,3):
+    cube("Motel room door",(x,2,1.3),(1.05,.12,2.6),pants);cube("Neon room sign",(x,1.9,2.2),(.55,.04,.12),amber)
+  elif "forest" in location:
+   for x in (-3,-2,-1,1,2,3):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=8,radius=.22,depth=4,location=(x,2,2));bpy.context.object.name="Pine tree trunk";bpy.context.object.data.materials.append(pants)
+    bpy.ops.mesh.primitive_cone_add(vertices=8,radius1=.9,radius2=.08,depth=1.8,location=(x,2,3.5));bpy.context.object.name="Pine canopy";bpy.context.object.data.materials.append(violet)
+  elif "museum" in location:
+   for x in (-2,0,2):cube("Museum plinth",(x,1.8,.65),(.9,.9,1.3),pants);cube("Glass exhibit",(x,1.8,1.7),(.8,.8,.8),violet)
+  elif "ship" in location:
+   for x in (-2.5,-1.3,0,1.3,2.5):cube("Cargo container",(x,2,1.2),(1.15,.9,2.4),violet if x%2 else pants)
+  elif "archive" in location:
+   for x in (-2.5,-1.2,1.2,2.5):
+    cube("Archive shelf",(x,2,1.8),(.18,.5,3.6),pants)
+    for z in (.6,1.2,1.8,2.4,3.0):cube("Archive box",(x,1.65,z),(.75,.35,.38),amber if z==1.8 else wall)
+  elif "snowbound" in location or "village" in location:
+   for x in (-2.5,0,2.5):
+    cube("Village house",(x,2,1.3),(1.8,.9,2.6),wall);cube("Snow roof",(x,2,2.75),(2.1,1.1,.35),white)
+  elif "shopping" in location:
+   for x in (-2,2):cube("Shopfront",(x,2,1.5),(1.7,.15,3),violet)
+   for z in (.5,1.0,1.5,2.0):cube("Escalator step",(0,-.2+z*.3,z),(2.2,.65,.14),amber)
+  elif "radio" in location:
+   for z in (.5,1.2,1.9,2.6,3.3):cube("Radio rack",(0,2,z),(2.8,.35,.5),pants)
+   cube("Transmitter mast",(2.5,2,2.3),(.12,.12,4.6),amber)
+  elif "greenhouse" in location:
+   for x in (-2,-1,1,2):
+    cube("Greenhouse glass",(x,2,1.9),(.08,3.5,3.8),violet)
+    bpy.ops.mesh.primitive_cone_add(vertices=8,radius1=.45,radius2=.08,depth=1.5,location=(x*.8,1.2,1.0));bpy.context.object.name="Oversized plant";bpy.context.object.data.materials.append(amber)
+  elif "cliffside" in location:
+   cube("Glass balcony rail",(0,2,1.4),(6,.12,1.4),violet);cube("Ocean horizon",(0,3.5,2.1),(8,.2,1.5),navy)
+  elif "depot" in location or "train" in location:
+   for x in (-1.5,-.5,.5,1.5):cube("Rail track",(x,1,.05),(.12,6,.12),pants)
+   cube("Maintenance carriage",(0,2,1.4),(4,.9,2.3),wall)
+  elif "hospital" in location:
+   for x in (-2,0,2):
+    cube("Hospital bed",(x,1,.55),(1.5,2,.4),white);cube("Monitor",(x,1.6,1.5),(.55,.3,.8),black)
+  elif "cinema" in location:
+   for row in range(3):
+    for x in (-2,-1,0,1,2):cube("Cinema seat",(x,1.5-row,.65),(.65,.65,.9),violet)
+   cube("Cinema screen",(0,2.7,2.2),(5,.12,2.4),white)
+  elif "storm drain" in location:
+   for x in (-2.5,2.5):cube("Concrete drain wall",(x,2,1.6),(.35,6,3.2),wall)
+   for z in (.6,1.1,1.6,2.1):cube("Drain pipe",(0,2,z),(4,.22,.22),pants)
+  elif "laboratory" in location:
+   for x in (-2,0,2):
+    cube("Lab workbench",(x,1,.75),(1.7,.8,.15),white);cube("Sealed specimen chamber",(x,1.1,1.7),(.85,.65,1.5),violet)
+  else:
+   for x in (-2.4,2.4):cube("Distinctive location wall",(x,2,1.7),(.25,4,3.4),wall)
+  # Each beat stages a different action and clue, not just a repeated portrait.
+  actor(-.95,-1.25)
+  if i==0:
+   cube("Story entrance",(1.0,1.0,1.25),(1.15,.16,2.5),amber)
+  elif i==1:
+   if "camera" in prompt or "reflection" in prompt:
+    cube("Anomaly monitor",(.8,-.4,1.35),(1.25,.12,.9),black);cube("Impossible image",(.8,-.48,1.35),(1.05,.03,.7),violet)
+   elif "clock" in prompt or "countdown" in prompt:
+    cube("Anomalous clock",(.8,1.6,2.2),(1.0,.12,.4),amber)
+   else:
+    cube("Anomaly evidence",(.8,.4,1.25),(.9,.9,1.5),violet)
+    actor(1.0,1.4,hair)
+  elif i==2:
+   cube("Discovered clue",(.8,-.2,1.0),(.95,.12,.7),amber)
+   cube("Clue pedestal",(.8,.1,.5),(1.15,.8,.15),pants)
+  elif i==3:
+   cube("Reveal structure",(.8,1.5,1.7),(1.7,.18,2.6),violet)
+   actor(1.05,1.0,hair)
+  else:
+   cube("Final escape route",(1.1,1.6,1.5),(1.5,.12,2.8),amber)
+   actor(1.0,1.2,hair)
+  print("Dynamic scene",i+1,"for",location,":",beat.get("visual_prompt",""))
  cube("Brand accent",(2.7,2.45,.12),(.8,.06,.08),violet)
  # Every story prop receives subtle, continuous motion instead of remaining a still backdrop.
  for obj in list(bpy.context.scene.objects):
