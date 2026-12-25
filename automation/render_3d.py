@@ -7,9 +7,16 @@ t=story.get("title","").lower()
 theme=next((k for words,k in [(("room","hotel"),"hotel"),(("message","voicemail"),"phone"),(("photograph","photo"),"photo"),(("train",),"train"),(("apartment",),"apartment"),(("minute","clock"),"clock")] if any(w in t for w in words)),"mystery")
 dur=float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1","output/voice.wav"],text=True))
 frames=max(60,math.ceil(dur/5*FPS))
-def material(n,c):
- m=bpy.data.materials.new(n);m.diffuse_color=(*c,1);return m
-navy=material("Midnight",(0.018,.027,.07)); wall=material("Wall",(.055,.075,.13)); floor=material("Floor",(.035,.045,.075)); violet=material("Violet",(.32,.22,.72)); skin=material("Skin",(.82,.58,.40)); hair=material("Hair",(.035,.025,.04)); shirt=material("Jacket",(.20,.25,.72)); pants=material("Trousers",(.055,.07,.13)); white=material("Eyes",(.95,.95,1)); black=material("Black",(.008,.01,.02)); amber=material("Warm light",(1,.62,.22))
+def material(n,c,glow=0):
+ m=bpy.data.materials.new(n);m.diffuse_color=(*c,1);m.use_nodes=True
+ p=m.node_tree.nodes.get("Principled BSDF")
+ if p:
+  p.inputs["Base Color"].default_value=(*c,1);p.inputs["Roughness"].default_value=.48
+  if glow:
+   if "Emission Color" in p.inputs:p.inputs["Emission Color"].default_value=(*c,1)
+   if "Emission Strength" in p.inputs:p.inputs["Emission Strength"].default_value=glow
+ return m
+navy=material("Midnight",(0.018,.027,.07)); wall=material("Wall",(.055,.075,.13)); floor=material("Floor",(.035,.045,.075)); violet=material("Violet",(.22,.10,.72),.7); skin=material("Skin",(.82,.58,.40)); hair=material("Hair",(.035,.025,.04)); shirt=material("Jacket",(.20,.25,.72)); pants=material("Trousers",(.055,.07,.13)); white=material("Eyes",(.95,.95,1)); black=material("Black",(.008,.01,.02)); amber=material("Warm light",(1,.42,.08),1.8)
 def cube(n,loc,scale,mat,bev=.025):
  bpy.ops.mesh.primitive_cube_add(size=1,location=loc);o=bpy.context.object;o.name=n;o.dimensions=scale;bpy.ops.object.transform_apply(location=False,rotation=False,scale=True);o.data.materials.append(mat)
  if bev:
@@ -72,10 +79,17 @@ def camera(target=(0,0,1.4),loc=(3.6,-8,3.2)):
  s.camera=c
 def setup():
  bpy.ops.object.select_all(action="SELECT");bpy.ops.object.delete(use_global=False)
- s=bpy.context.scene;s.render.engine="BLENDER_WORKBENCH";s.render.resolution_x=W;s.render.resolution_y=H;s.render.resolution_percentage=100;s.render.fps=FPS;s.frame_start=1;s.frame_end=frames
+ s=bpy.context.scene;s.render.engine="BLENDER_EEVEE_NEXT";s.render.resolution_x=W;s.render.resolution_y=H;s.render.resolution_percentage=100;s.render.fps=FPS;s.frame_start=1;s.frame_end=frames
  s.render.image_settings.file_format="PNG";s.render.image_settings.color_mode="RGB"
  s.display.shading.light="STUDIO";s.display.shading.studiolight_rotate_z=0.45;s.display.shading.color_type="MATERIAL";s.display.shading.show_shadows=True;s.display.shading.show_cavity=True;s.display.shading.cavity_type='BOTH';s.display.shading.curvature_ridge_factor=1.35;s.display.shading.curvature_valley_factor=1.1;s.display.shading.shadow_intensity=0.7;s.view_settings.view_transform="Standard"
- s.world.color=(.015,.018,.04);cube("Floor",(0,0,-.18),(14,14,.3),floor)
+ s.world.color=(.012,.016,.04)
+ s.world.use_nodes=True;s.world.node_tree.nodes["Background"].inputs[0].default_value=(.012,.016,.04,1);s.world.node_tree.nodes["Background"].inputs[1].default_value=.22
+ cube("Floor",(0,0,-.18),(14,14,.3),floor)
+ def area(name,loc,power,color,size,target):
+  bpy.ops.object.light_add(type="AREA",location=loc);l=bpy.context.object;l.name=name;l.data.energy=power;l.data.color=color;l.data.shape="DISK";l.data.size=size;l.rotation_euler=(Vector(target)-l.location).to_track_quat("-Z","Y").to_euler()
+ area("Cool cinematic key",(-3,-4,5),850,(.42,.52,1),5,(0,0,1))
+ area("Warm story rim",(3,1,4),1100,(1,.48,.20),3,(0,0,1.3))
+ area("Soft front fill",(0,-5,2.8),350,(.62,.68,1),4,(0,0,1.2))
  cube("Back wall",(0,2.7,2.3),(9,.3,5),wall);cube("Left wall",(-4.5,0,2.3),(.3,5,5),navy);cube("Right wall",(4.5,0,2.3),(.3,5,5),navy)
  cube("Door frame",(0,2.48,1.35),(1.6,.12,2.7),violet);cube("Dark doorway",(0,2.38,1.35),(1.3,.08,2.4),navy)
  camera()
@@ -105,6 +119,21 @@ def build(i):
   bpy.ops.mesh.primitive_cylinder_add(vertices=48,radius=.9,depth=.12,location=(0,2.45,2.3),rotation=(math.pi/2,0,0));bpy.context.object.data.materials.append(amber)
   cube("Clock hand",(0,2.35,2.55),(.05,.05,.55),violet);actor(-.9,-1.1)
  cube("Brand accent",(2.7,2.45,.12),(.8,.06,.08),violet)
+ # Every story prop receives subtle, continuous motion instead of remaining a still backdrop.
+ for obj in list(bpy.context.scene.objects):
+  if obj.type=="MESH" and obj.parent is None and obj.name not in ("Floor","Back wall","Left wall","Right wall","Door frame","Dark doorway"):
+   base=obj.location.copy();rot=obj.rotation_euler.copy()
+   for f,offset,angle in ((1,0,0),(frames//2,.055,.045),(frames,.0,0)):
+    obj.location=base+Vector((0,0,offset));obj.rotation_euler=rot;obj.rotation_euler.z+=angle
+    obj.keyframe_insert(data_path="location",frame=f);obj.keyframe_insert(data_path="rotation_euler",frame=f)
+ # Fine floating dust catches the key light and adds depth to the vertical frame.
+ dustmat=material("Floating warm dust",(1,.55,.20),1.2)
+ for j in range(12):
+  x=-2.2+(j%4)*1.35;y=-1.8+(j//4)*1.35;z=.45+(j%3)*.65
+  bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=.025+(j%3)*.008,location=(x,y,z))
+  mote=bpy.context.object;mote.name="Atmospheric dust";mote.data.materials.append(dustmat)
+  for f,dx,dz in ((1,0,0),(frames//2,.12,.18),(frames,.24,0)):
+   mote.location=(x+dx,y,z+dz);mote.keyframe_insert(data_path="location",frame=f)
  s=bpy.context.scene;s.frame_set(1);folder=f"output/scenes/scene{i+1}";os.makedirs(folder,exist_ok=True);s.render.filepath=folder+"/frame_";
  for frame in range(1,frames+1):
   s.frame_set(frame);s.render.filepath=f"{folder}/frame_{frame:04d}.png";bpy.ops.render.render(write_still=True)
