@@ -96,29 +96,102 @@ def setup():
  camera()
 def build(i):
  setup()
- if theme=="hotel":
-  cube("Suitcase",(-1,.1,.45),(.7,.4,.8),pants);cube("Handle",(-1,.1,.9),(.3,.08,.08),amber)
-  if i>1:cube("Guest book",(.8,-.4,.1),(.65,.48,.1),violet)
-  actor(-.8,-1.0); 
-  if i>=2:actor(.8,.5,hair)
- elif theme=="phone":
-  cube("Phone",(0,-.65,1.05),(.48,.12,.85),black);cube("Glowing screen",(0,-.73,1.05),(.4,.02,.7),violet)
-  if i>=2:
-   for j in range(3):cube("Footstep",(.35+j*.18,.7-j*.5,.03),(.14,.28,.04),amber)
+ scene=story.get("visual_beats",[{}]*5)[i].get("scene","")
+ # Each narration beat gets its own location, clue props and character staging.
+ if scene=="hotel_lift":
+  cube("Elevator doors",(-.9,2.25,1.4),(1.6,.12,2.8),violet);cube("Floor display",(1.0,2.18,2.35),(.55,.08,.32),black);cube("Impossible floor glow",(1.0,2.12,2.35),(.35,.03,.15),amber);actor(-.7,-1.0)
+ elif scene=="impossible_hotel_corridor":
+  for x in (-3,-1.5,0,1.5,3):
+   cube("Corridor door",(x,2.48,1.25),(1.0,.10,2.5),pants)
+   cube("Door light",(x,2.40,2.35),(.55,.04,.08),amber if x==1.5 else violet)
+  cube("Lit destination doorway",(1.5,2.25,1.25),(1.1,.08,2.3),amber);actor(-.8,-1.3)
+ elif scene=="guestbook_tomorrow":
+  cube("Suitcase",(-1,.2,.48),(.9,.48,.85),pants);cube("Suitcase handle",(-1,.2,.95),(.36,.08,.08),amber)
+  cube("Guestbook desk",(.8,.5,.75),(1.5,.75,.14),pants);cube("Open guestbook",(.8,.05,.86),(.85,.55,.06),white)
+  cube("Tomorrow entry",(.8,-.25,.90),(.34,.025,.02),amber);actor(-1.3,-1.0)
+ elif scene=="phone_warning":
+  cube("Hotel bedside table",(.65,.25,.5),(.9,.65,.9),pants);cube("Old telephone",(.65,-.18,1.02),(.5,.36,.25),black)
+  cube("Telephone indicator",(.65,-.38,1.05),(.12,.03,.06),amber);actor(-.8,-1.2)
+ elif scene=="double_in_lift":
+  cube("Elevator doors",(0,2.25,1.4),(2.0,.12,2.8),violet);actor(-.8,-1.0);actor(.8,1.0,hair)
+ elif scene=="phone_voicemail":
+  cube("Phone",(.2,-.55,1.0),(.55,.12,.95),black);cube("Glowing voicemail screen",(.2,-.63,1.0),(.44,.025,.75),violet)
+  cube("Voicemail alert",(.2,-.66,1.3),(.22,.025,.08),amber);actor(-.9,-1.1)
+ elif scene=="front_door_warning":
+  cube("Front door",(0,2.3,1.35),(1.65,.18,2.7),pants);cube("Door lock",(.58,2.17,1.2),(.16,.10,.2),amber)
+  actor(-.8,-1.2)
+ elif scene=="empty_doorbell_camera":
+  cube("Doorbell monitor",(.3,-.55,1.25),(1.35,.10,.85),black);cube("Empty porch feed",(.3,-.62,1.25),(1.18,.025,.65),violet)
+  actor(-1.1,-1.0)
+ elif scene=="door_closing":
+  door=cube("Closing front door",(.1,2.0,1.35),(1.65,.16,2.7),pants);door.rotation_euler.z=-.42
+  cube("Door latch",(.7,1.87,1.2),(.13,.08,.18),amber);actor(-.9,-1.2)
+ elif scene=="wet_footprint":
+  for j in range(4):cube("Wet footprint",(0.5-j*.24,-.8+j*.5,.015),(.18,.34,.025),violet)
+  actor(-.8,-1.2)
+ elif scene=="attic_photo_discovery":
+  for x in (-2.2,-1.1,0,1.1,2.2):cube("Attic roof beam",(x,1.9,2.8),(.18,1.8,.18),pants)
+  cube("Old photograph frame",(0,2.15,1.8),(1.8,.16,1.35),amber);cube("Old family photo",(0,2.04,1.8),(1.55,.04,1.1),violet);actor(-.9,-1.1)
+ elif scene=="figure_in_photo":
+  cube("Photo frame",(0,2.15,1.8),(2.0,.14,1.5),amber);cube("Photo image",(0,2.04,1.8),(1.75,.04,1.25),navy)
+  actor(-.35,1.65,hair);actor(-.9,-1.1)
+ elif scene=="photo_reflection":
+  cube("Dark mirror",(0,2.35,1.8),(2.1,.10,1.65),black);cube("Photo reflection",(0,2.27,1.8),(1.8,.03,1.35),violet)
+  actor(-.9,-1.1);actor(.6,1.6,hair)
+ elif scene=="camera_reveal":
+  cube("Photo frame",(0,2.15,1.8),(2.0,.14,1.5),amber);cube("Tiny camera in photo",(.3,2.0,1.8),(.35,.08,.22),black)
+  cube("Camera lens",(.3,1.94,1.8),(.12,.03,.12),amber);actor(-.9,-1.1)
+ elif scene=="person_inside_photo":
+  cube("Oversized photo frame",(0,2.15,1.8),(2.3,.14,1.8),amber);cube("Glass photograph",(0,2.04,1.8),(2.05,.03,1.55),violet);actor(0,1.8)
+ elif scene=="closed_station":
+  for x in (-2.4,-1.2,0,1.2,2.4):cube("Station sign",(x,2.35,2.6),(.9,.12,.38),violet)
+  cube("Departure board",(0,2.18,2.7),(1.7,.06,.32),black);cube("Last train display",(0,2.12,2.7),(.7,.025,.12),amber);actor(-1,-1)
+ elif scene=="empty_train":
+  cube("Train body",(0,2.25,1.45),(5.5,.45,2.3),pants)
+  for x in (-2,-.7,.7,2):cube("Dark train window",(x,1.99,1.9),(.75,.05,.8),black)
+  cube("Platform safety line",(0,-.8,.02),(7,.14,.04),amber);actor(-1,-1.2)
+ elif scene=="named_ticket":
+  cube("Ticket closeup",(0,-.4,1.2),(1.45,.08,.8),white);cube("Printed name strip",(0,-.46,1.3),(.9,.025,.07),violet)
+  cube("Old address strip",(0,-.46,1.12),(1.05,.025,.06),amber);actor(-.9,-1.3)
+ elif scene=="ghost_passengers":
+  cube("Train interior bench",(0,.4,.7),(3.8,.65,.3),pants)
+  for x in (-1.3,0,1.3):actor(x,.2,hair)
+  actor(-.8,-1.2)
+ elif scene=="train_departure":
+  cube("Train doorway",(0,2.25,1.4),(1.6,.12,2.8),violet);actor(-.8,-1.1);actor(.8,1.1,hair)
+ elif scene=="apartment_wall":
+  cube("Shared apartment wall",(0,2.25,1.5),(5,.18,3),wall);cube("Knocking wall panel",(1,2.12,1.5),(.8,.05,.9),amber);actor(-.9,-1.2)
+ elif scene=="empty_neighbor_room":
+  cube("Bare apartment door",(0,2.25,1.35),(1.8,.12,2.7),pants)
+  for x in (-1.7,1.7):cube("Empty wall socket",(x,2.08,.65),(.25,.04,.18),black)
+  actor(-.9,-1.1)
+ elif scene=="hidden_handset":
+  cube("Broken wall panel",(0,2.15,1.5),(1.5,.08,1.1),pants);cube("Hidden telephone",(0,1.95,1.45),(.45,.14,.72),black)
+  cube("Telephone cord",(.35,1.92,1.1),(.55,.035,.035),amber);actor(-.9,-1.1)
+ elif scene=="voice_through_wall":
+  cube("Wall panel",(0,2.15,1.5),(1.7,.08,1.3),wall);cube("Handset",(0,-.6,1.35),(.42,.14,.7),black)
+  actor(-.9,-1.1)
+ elif scene=="phone_in_bedroom":
+  cube("Bedroom bed",(0,.7,.42),(2.7,1.5,.45),pants);cube("Bedroom phone",(.4,-.5,.65),(.48,.12,.85),black)
+  cube("Ringing phone glow",(.4,-.58,.65),(.35,.025,.65),amber);actor(-.9,-1.1)
+ elif scene=="clock_skip":
+  cube("Microwave",(0,-.1,1.1),(1.5,.55,.85),black);cube("Digital clock display",(0,-.39,1.25),(.7,.03,.18),amber);actor(-.9,-1.1)
+ elif scene=="street_time_gap":
+  for x in (-2,-.7,.7,2):cube("Frozen pedestrian",(x,1.0,1.0),(.38,.38,1.8),pants)
   actor(-.9,-1.2)
- elif theme=="photo":
-  cube("Photo frame",(0,2.28,1.8),(2,.14,1.5),amber);cube("Photo",(0,2.18,1.8),(1.8,.04,1.3),violet);actor(-.9,-1.2)
-  if i>=2:actor(.2,1.8,hair)
- elif theme=="train":
-  for x in (-2.4,-1.2,0,1.2,2.4):cube("Train window",(x,2.48,2),(.8,.08,1),violet)
-  cube("Platform line",(0,-.5,.02),(8,.16,.04),amber);actor(-.9,-1)
-  if i>=2:actor(1,1,hair)
- elif theme=="apartment":
-  cube("Wall panel",(0,2.48,1.5),(1.1,.08,1),amber);actor(-.9,-1.1)
-  if i>=2:cube("Phone",(.6,-.6,.5),(.45,.12,.8),violet)
+ elif scene=="security_camera_alley":
+  cube("Security monitor",(0,-.55,1.25),(1.5,.10,.95),black);cube("Alley camera feed",(0,-.62,1.25),(1.3,.025,.75),violet)
+  actor(-.9,-1.1)
+ elif scene=="missing_person_posters":
+  for x in (-1.5,0,1.5):
+   cube("Missing person poster",(x,2.15,1.8),(.9,.06,1.3),white)
+   cube("Poster portrait",(x,2.10,1.95),(.45,.025,.5),violet)
+  actor(0,-1.1)
+ elif scene=="vanishing_alley":
+  for x in (-2.4,2.4):cube("Alley wall",(x,1.2,1.8),(.25,4,3.6),wall)
+  cube("Glowing 8:41 clock",(0,2.05,2.7),(1.1,.06,.35),amber);actor(0,-1.1)
  else:
-  bpy.ops.mesh.primitive_cylinder_add(vertices=48,radius=.9,depth=.12,location=(0,2.45,2.3),rotation=(math.pi/2,0,0));bpy.context.object.data.materials.append(amber)
-  cube("Clock hand",(0,2.35,2.55),(.05,.05,.55),violet);actor(-.9,-1.1)
+  actor(-.9,-1.1)
  cube("Brand accent",(2.7,2.45,.12),(.8,.06,.08),violet)
  # Every story prop receives subtle, continuous motion instead of remaining a still backdrop.
  for obj in list(bpy.context.scene.objects):
