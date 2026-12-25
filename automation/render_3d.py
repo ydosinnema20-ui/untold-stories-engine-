@@ -36,7 +36,7 @@ def camera(target=(0,0,1.4),loc=(3.6,-8,3.2)):
 def setup():
  bpy.ops.object.select_all(action="SELECT");bpy.ops.object.delete(use_global=False)
  s=bpy.context.scene;s.render.engine="BLENDER_WORKBENCH";s.render.resolution_x=W;s.render.resolution_y=H;s.render.resolution_percentage=100;s.render.fps=FPS;s.frame_start=1;s.frame_end=frames
- s.render.image_settings.file_format="FFMPEG";s.render.ffmpeg.format="MPEG4";s.render.ffmpeg.codec="H264";s.render.ffmpeg.constant_rate_factor="MEDIUM"
+ s.render.image_settings.file_format="PNG";s.render.image_settings.color_mode="RGB"
  s.display.shading.light="STUDIO";s.display.shading.color_type="MATERIAL";s.display.shading.show_shadows=True;s.display.shading.show_cavity=True;s.display.shading.cavity_type="BOTH";s.view_settings.view_transform="Standard"
  s.world.color=(.015,.018,.04);cube("Floor",(0,0,-.18),(14,14,.3),floor)
  cube("Back wall",(0,2.7,2.3),(9,.3,5),wall);cube("Left wall",(-4.5,0,2.3),(.3,5,5),navy);cube("Right wall",(4.5,0,2.3),(.3,5,5),navy)
@@ -68,8 +68,10 @@ def build(i):
   bpy.ops.mesh.primitive_cylinder_add(vertices=48,radius=.9,depth=.12,location=(0,2.45,2.3),rotation=(math.pi/2,0,0));bpy.context.object.data.materials.append(amber)
   cube("Clock hand",(0,2.35,2.55),(.05,.05,.55),violet);actor(-.9,-1.1)
  cube("Brand accent",(2.7,2.45,.12),(.8,.06,.08),violet)
- s=bpy.context.scene;s.frame_set(1);s.render.filepath=f"output/scenes/scene{i+1}.mp4";bpy.ops.render.render(animation=True)
- return f"output/scenes/scene{i+1}.mp4"
+ s=bpy.context.scene;s.frame_set(1);folder=f"output/scenes/scene{i+1}";os.makedirs(folder,exist_ok=True);s.render.filepath=folder+"/frame_";bpy.ops.render.render(animation=True)
+ mp4=f"output/scenes/scene{i+1}.mp4"
+ subprocess.run(["ffmpeg","-y","-hide_banner","-loglevel","error","-framerate",str(FPS),"-i",folder+"/frame_%04d.png","-c:v","libx264","-pix_fmt","yuv420p","-r",str(FPS),mp4],check=True)
+ return mp4
 clips=[build(i) for i in range(4)]
 with open("output/scenes/list.txt","w") as f:
  for c in clips:f.write("file '"+os.path.basename(c)+"'\n")
