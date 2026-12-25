@@ -279,7 +279,7 @@ def build(i):
     for j in range(4):
      bar=cube("ACTION_voice_wave",(.35+j*.25,.26,1.8),(.07,.035,.16),amber)
      for f,z in ((1,.12),(frames//2,.42 if j%2 else .28),(frames,.12)):
-      bar.dimensions.z=z;bar.keyframe_insert(data_path="dimensions",frame=f)
+      bar.scale.z=z/.16;bar.keyframe_insert(data_path="scale",frame=f)
     for joint in [o for o in hero.children if "Shoulder joint" in o.name]:
      joint.rotation_euler.x=-1.05;joint.keyframe_insert(data_path="rotation_euler",frame=frames//2)
    elif i==2:
