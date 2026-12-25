@@ -35,14 +35,14 @@ concurrency:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Check out source
         uses: actions/checkout@v4
       - name: Install free video and neural voice tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu-core python3-venv curl
+          sudo apt-get install -y ffmpeg fonts-dejavu-core python3-venv curl blender
           python3 -m venv .venv
           .venv/bin/pip install --upgrade pip
           .venv/bin/pip install piper-tts pillow
@@ -58,7 +58,7 @@ jobs:
       - name: Validate story and scene generator scripts
         run: |
           node --check automation/generate.mjs
-          python3 -m py_compile automation/render.py
+          python3 -m py_compile automation/render_3d.py
       - name: Create natural neural voice-over
         run: .venv/bin/piper --model output/voices/en_US-lessac-medium.onnx --config output/voices/en_US-lessac-medium.onnx.json --output_file output/voice.wav < output/narration.txt
       - name: Create illustrated animated scenes
