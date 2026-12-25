@@ -66,7 +66,7 @@ const server = http.createServer(async (req,res) => {
     }catch(error){return html(res,500,"<h2>OAuth-fout</h2><p>"+escapeHtml(error.message||"Onbekende fout")+"</p>");}
   }
   if(req.method==="POST" && url.pathname==="/api/youtube/upload"){
-    const supplied=Buffer.from((req.headers.authorization||"").replace(/^Bearer\\s+/i,""));
+    const supplied=Buffer.from((req.headers.authorization||"").replace(/^Bearer\s+/i,""));
     const expected=Buffer.from(process.env.YOUTUBE_UPLOAD_SECRET||"");
     if(!expected.length || supplied.length!==expected.length || !timingSafeEqual(supplied,expected)) return json(res,401,{error:"Unauthorized upload request"});
     if(!process.env.YOUTUBE_CLIENT_ID || !process.env.YOUTUBE_CLIENT_SECRET || !process.env.YOUTUBE_REFRESH_TOKEN) return json(res,503,{error:"YouTube OAuth credentials are incomplete"});
