@@ -1,6 +1,10 @@
 name: Daily story video
 
 on:
+  push:
+    paths:
+      - 'automation/render_3d.py'
+      - '.github/workflows/daily-story-video.yml'
   workflow_dispatch:
     inputs:
       title:
@@ -61,8 +65,8 @@ jobs:
           python3 -m py_compile automation/render_3d.py
       - name: Create natural neural voice-over
         run: .venv/bin/piper --model output/voices/en_US-lessac-medium.onnx --config output/voices/en_US-lessac-medium.onnx.json --output_file output/voice.wav < output/narration.txt
-      - name: Create illustrated animated scenes
-        run: .venv/bin/python automation/render.py
+      - name: Render 3D block-character scenes with Blender
+        run: blender --background --python automation/render_3d.py
       - name: Render final vertical video
         run: |
           DURATION=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 output/voice.wav)
