@@ -16,19 +16,36 @@ def cube(n,loc,scale,mat,bev=.025):
   b=o.modifiers.new("Soft block edges","BEVEL");b.width=bev;b.segments=2;o.modifiers.new("Normals","WEIGHTED_NORMAL")
  return o
 def actor(x,y,coat=shirt):
- root=bpy.data.objects.new("Block character",None);bpy.context.collection.objects.link(root);root.location=(x,y,0)
+ root=bpy.data.objects.new("Animated block character",None);bpy.context.collection.objects.link(root);root.location=(x,y,0)
  def p(n,l,s,m):
   o=cube(n,(x+l[0],y+l[1],l[2]),s,m);o.parent=root;o.matrix_parent_inverse=root.matrix_world.inverted();return o
- p("Torso",(0,0,1.48),(.78,.42,.88),coat);p("Square head",(0,0,2.18),(.62,.58,.62),skin);p("Hair",(0,.01,2.49),(.66,.60,.20),hair)
+ p("Torso",(0,0,1.48),(.78,.42,.88),coat)
+ p("Jacket front",(0,-.218,1.48),(.34,.025,.70),violet)
+ p("Square head",(0,0,2.18),(.62,.58,.62),skin)
+ p("Hair cap",(0,.01,2.49),(.68,.60,.20),hair)
+ p("Hair fringe",(0,-.285,2.40),(.46,.045,.18),hair)
  p("Hair left",(-.29,.02,2.35),(.10,.56,.27),hair);p("Hair right",(.29,.02,2.35),(.10,.56,.27),hair)
- for ex in (-.14,.14):p("Eye",(ex,-.30,2.22),(.075,.025,.085),white);p("Pupil",(ex,-.32,2.22),(.03,.012,.04),black)
+ for ex in (-.14,.14):
+  p("Eye",(ex,-.30,2.22),(.075,.025,.085),white)
+  p("Pupil",(ex,-.32,2.22),(.03,.012,.04),black)
+  p("Eyebrow",(ex,-.305,2.32),(.12,.035,.035),hair)
+ p("Nose",(0,-.34,2.14),(.07,.07,.07),skin)
+ p("Mouth",(0,-.315,2.06),(.16,.025,.035),black)
  for side in (-1,1):
-  p("Leg",(side*.20,0,.78),(.28,.38,.78),pants);p("Shoe",(side*.20,-.08,.36),(.31,.52,.20),black)
-  a=p("Arm",(side*.53,0,1.48),(.25,.38,.78),coat);a.rotation_mode="XYZ"
-  for f,v in [(1,side*.12),(frames//2,-side*.22),(frames,side*.12)]:
-   a.rotation_euler.x=v;a.keyframe_insert(data_path="rotation_euler",frame=f)
+  leg=p("Animated leg",(side*.20,0,.78),(.28,.38,.78),pants)
+  shoe=p("Sneaker",(side*.20,-.12,.36),(.33,.56,.20),black)
+  arm=p("Animated arm",(side*.53,0,1.48),(.25,.38,.78),coat)
+  arm.rotation_mode="XYZ";leg.rotation_mode="XYZ";shoe.rotation_mode="XYZ"
+  for f,phase in [(1,0),(frames//4,1),(frames//2,2),(3*frames//4,3),(frames,4)]:
+   swing=math.sin(phase*math.pi/2)*.48
+   arm.rotation_euler.x=-side*swing
+   leg.rotation_euler.x=side*swing
+   shoe.rotation_euler.x=side*swing*.45
+   for obj in (arm,leg,shoe):obj.keyframe_insert(data_path="rotation_euler",frame=f)
  for f,dx in [(1,0),(frames//2,.12),(frames,.25)]:
-  root.location.x=x+dx;root.keyframe_insert(data_path="location",frame=f)
+  root.location.x=x+dx
+  root.location.z=.045 if (f//max(1,frames//4))%2 else 0
+  root.keyframe_insert(data_path="location",frame=f)
  return root
 def camera(target=(0,0,1.4),loc=(3.6,-8,3.2)):
  bpy.ops.object.camera_add(location=loc);c=bpy.context.object;c.rotation_euler=(Vector(target)-c.location).to_track_quat("-Z","Y").to_euler();c.data.lens=48;bpy.context.scene.camera=c
@@ -37,7 +54,7 @@ def setup():
  bpy.ops.object.select_all(action="SELECT");bpy.ops.object.delete(use_global=False)
  s=bpy.context.scene;s.render.engine="BLENDER_WORKBENCH";s.render.resolution_x=W;s.render.resolution_y=H;s.render.resolution_percentage=100;s.render.fps=FPS;s.frame_start=1;s.frame_end=frames
  s.render.image_settings.file_format="PNG";s.render.image_settings.color_mode="RGB"
- s.display.shading.light="STUDIO";s.display.shading.color_type="MATERIAL";s.display.shading.show_shadows=False;s.display.shading.show_cavity=False;s.view_settings.view_transform="Standard"
+ s.display.shading.light="STUDIO";s.display.shading.studiolight_rotate_z=0.45;s.display.shading.color_type="MATERIAL";s.display.shading.show_shadows=True;s.display.shading.show_cavity=True;s.view_settings.view_transform="Standard"
  s.world.color=(.015,.018,.04);cube("Floor",(0,0,-.18),(14,14,.3),floor)
  cube("Back wall",(0,2.7,2.3),(9,.3,5),wall);cube("Left wall",(-4.5,0,2.3),(.3,5,5),navy);cube("Right wall",(4.5,0,2.3),(.3,5,5),navy)
  cube("Door frame",(0,2.48,1.35),(1.6,.12,2.7),violet);cube("Dark doorway",(0,2.38,1.35),(1.3,.08,2.4),navy)
