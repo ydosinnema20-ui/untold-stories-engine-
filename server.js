@@ -1,5 +1,6 @@
 import http from "node:http";
 import { URL } from "node:url";
+import { randomBytes } from "node:crypto";
 
 const PORT = Number(process.env.PORT || 3000);
 const requiredEnv = ["AI_API_KEY", "AI_BASE_URL", "AI_MODEL"];
@@ -11,9 +12,44 @@ const readBody = req => new Promise((resolve,reject) => {
   let data=""; req.on("data",chunk=>{data+=chunk;if(data.length>1_000_000){reject(new Error("Request too large"));req.destroy();}});
   req.on("end",()=>{try{resolve(JSON.parse(data||"{}"));}catch{reject(new Error("Invalid JSON"));}});
 });
+const oauthStates = new Map();
+const YOUTUBE_REDIRECT_URI = process.env.YOUTUBE_REDIRECT_URI || "https://untold-stories-api.onrender.com/oauth2callback";
+const html = (res, status, body) => { res.writeHead(status, {"content-type":"text/html; charset=utf-8","cache-control":"no-store"}); res.end(body); };
+const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const server = http.createServer(async (req,res) => {
   if(req.method==="OPTIONS"){res.writeHead(204,{"access-control-allow-origin":"*","access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":"content-type"});return res.end();}
   const url = new URL(req.url,"http://localhost");
+  if(req.method==="GET" && url.pathname==="/oauth/start"){
+    if(!process.env.YOUTUBE_CLIENT_ID || !process.env.YOUTUBE_CLIENT_SECRET) return html(res,503,"<h2>YouTube OAuth nog niet ingesteld</h2><p>Voeg YOUTUBE_CLIENT_ID en YOUTUBE_CLIENT_SECRET toe als geheime environment variables in Render en probeer opnieuw.</p>");
+    const state=randomBytes(24).toString("hex");
+    oauthStates.set(state,Date.now()+10*60*1000);
+    const auth=new URL("https://accounts.google.com/o/oauth2/v2/auth");
+    auth.searchParams.set("client_id",process.env.YOUTUBE_CLIENT_ID);
+    auth.searchParams.set("redirect_uri",YOUTUBE_REDIRECT_URI);
+    auth.searchParams.set("response_type","code");
+    auth.searchParams.set("scope","https://www.googleapis.com/auth/youtube.upload");
+    auth.searchParams.set("access_type","offline");
+    auth.searchParams.set("prompt","consent");
+    auth.searchParams.set("state",state);
+    return res.writeHead(302,{location:auth.toString(),"cache-control":"no-store"}).end();
+  }
+  if(req.method==="GET" && url.pathname==="/oauth2callback"){
+    const state=url.searchParams.get("state");
+    const expires=oauthStates.get(state);
+    oauthStates.delete(state);
+    if(!state || !expires || expires<Date.now()) return html(res,400,"<h2>OAuth-sessie verlopen</h2><p>Start opnieuw via /oauth/start.</p>");
+    if(url.searchParams.get("error")) return html(res,400,"<h2>Google-autorisatie niet voltooid</h2><p>"+escapeHtml(url.searchParams.get("error"))+"</p>");
+    const code=url.searchParams.get("code");
+    if(!code) return html(res,400,"<h2>Geen autorisatiecode ontvangen</h2>");
+    try{
+      const tokenResponse=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({code,client_id:process.env.YOUTUBE_CLIENT_ID,client_secret:process.env.YOUTUBE_CLIENT_SECRET,redirect_uri:YOUTUBE_REDIRECT_URI,grant_type:"authorization_code"})});
+      const tokenData=await tokenResponse.json().catch(()=>({}));
+      if(!tokenResponse.ok) return html(res,502,"<h2>Tokenuitwisseling mislukt</h2><p>"+escapeHtml(tokenData.error_description||tokenData.error||"Google gaf een fout terug.")+"</p><p>Controleer clientgegevens en redirect-URI in Google Cloud.</p>");
+      if(!tokenData.refresh_token) return html(res,502,"<h2>Geen refresh token ontvangen</h2><p>Ga opnieuw naar /oauth/start. De toestemming moet opnieuw worden gevraagd (prompt=consent).</p>");
+      const token=escapeHtml(tokenData.refresh_token);
+      return html(res,200,"<!doctype html><html><head><meta name=viewport content='width=device-width,initial-scale=1'><title>UNTOLD STORIES OAuth</title></head><body style='font:16px system-ui;max-width:760px;margin:40px auto;padding:20px'><h2>YouTube-autorisatie gelukt</h2><p>Kopieer deze refresh token rechtstreeks naar Render als geheime environment variable met de naam <b>YOUTUBE_REFRESH_TOKEN</b>. Deel deze token met niemand en plak hem niet in ChatGPT.</p><textarea id=t readonly style='width:100%;height:110px'>"+token+"</textarea><p><button onclick='navigator.clipboard.writeText(document.getElementById("t").value)'>Kopieer refresh token</button></p><p>Na het opslaan kun je dit tabblad sluiten. Deze pagina bewaart de token niet op de server.</p></body></html>");
+    }catch(error){return html(res,500,"<h2>OAuth-fout</h2><p>"+escapeHtml(error.message||"Onbekende fout")+"</p>");}
+  }
   if(req.method==="GET" && url.pathname==="/health") return json(res,200,{ok:true,service:"untold-stories-api",version:"0.1.0"});
   if(req.method==="GET" && url.pathname==="/api/status") return json(res,200,{aiProviderConfigured:requiredEnv.every(k=>Boolean(process.env[k])),templateGeneratorAvailable:true,configured:requiredEnv.filter(k=>Boolean(process.env[k])).map(k=>k.replace("AI_","")),youtubeConfigured:Boolean(process.env.YOUTUBE_CLIENT_ID&&process.env.YOUTUBE_CLIENT_SECRET),message:"Free template generation is available; external AI is optional."});
   if(req.method==="POST" && url.pathname==="/api/story/generate"){
