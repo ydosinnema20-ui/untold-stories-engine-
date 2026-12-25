@@ -101,7 +101,7 @@ const story = {
   genre,
   hook,
   narration,
-  story,
+  story: narration,
   visual_beats: [
     { narration: hook, visual_prompt: "Vertical cinematic close-up establishing the exact mystery in the opening line; no text." },
     { narration: selected.setup, visual_prompt: "Show the protagonist discovering the central clue in a detailed, story-specific location; vertical 9:16." },
