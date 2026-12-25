@@ -55,6 +55,10 @@ jobs:
           STORY_PREMISE: ${{ inputs.premise }}
           STORY_GENRE: ${{ inputs.genre }}
         run: node automation/generate.mjs
+      - name: Validate story and scene generator scripts
+        run: |
+          node --check automation/generate.mjs
+          python3 -m py_compile automation/render.py
       - name: Create natural neural voice-over
         run: .venv/bin/piper --model output/voices/en_US-lessac-medium.onnx --config output/voices/en_US-lessac-medium.onnx.json --output_file output/voice.wav < output/narration.txt
       - name: Create illustrated animated scenes
