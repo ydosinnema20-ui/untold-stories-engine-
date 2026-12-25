@@ -21,45 +21,54 @@ def actor(x,y,coat=shirt):
   o=cube(n,(0,0,0),scale,mat);o.parent=parent;o.location=loc;return o
  part("Torso",(0,0,1.48),(.78,.42,.88),coat)
  part("Jacket front",(0,-.218,1.48),(.34,.025,.70),violet)
- part("Square head",(0,0,2.18),(.62,.58,.62),skin)
- part("Hair cap",(0,.01,2.49),(.68,.60,.20),hair)
- part("Hair fringe",(0,-.285,2.40),(.46,.045,.18),hair)
- part("Hair left",(-.29,.02,2.35),(.10,.56,.27),hair);part("Hair right",(.29,.02,2.35),(.10,.56,.27),hair)
+ head=bpy.data.objects.new("Head swivel",None);bpy.context.collection.objects.link(head);head.parent=root;head.location=(0,0,2.18)
+ part("Square head",(0,0,0),(.62,.58,.62),skin,head)
+ part("Hair cap",(0,.01,.31),(.68,.60,.20),hair,head)
+ part("Hair fringe",(0,-.285,.22),(.46,.045,.18),hair,head)
+ part("Hair left",(-.29,.02,.17),(.10,.56,.27),hair,head);part("Hair right",(.29,.02,.17),(.10,.56,.27),hair,head)
  for ex in (-.14,.14):
-  part("Eye",(ex,-.30,2.22),(.075,.025,.085),white)
-  part("Pupil",(ex,-.32,2.22),(.03,.012,.04),black)
-  part("Eyebrow",(ex,-.305,2.32),(.12,.035,.035),hair)
- part("Nose",(0,-.34,2.14),(.07,.07,.07),skin)
- part("Mouth",(0,-.315,2.06),(.16,.025,.035),black)
+  part("Eye",(ex,-.30,.04),(.075,.025,.085),white,head)
+  part("Pupil",(ex,-.32,.04),(.03,.012,.04),black,head)
+  part("Eyebrow",(ex,-.305,.14),(.12,.035,.035),hair,head)
+ part("Nose",(0,-.34,-.04),(.07,.07,.07),skin,head)
+ part("Mouth",(0,-.315,-.12),(.16,.025,.035),black,head)
  for side in (-1,1):
   shoulder=bpy.data.objects.new("Shoulder joint",None);bpy.context.collection.objects.link(shoulder);shoulder.parent=root;shoulder.location=(side*.43,0,1.84)
-  part("Upper arm",(side*.08,0,-.34),(.25,.38,.72),coat,shoulder)
-  part("Hand",(side*.08,-.015,-.72),(.22,.25,.20),skin,shoulder)
+  part("Upper arm",(0,0,-.19),(.25,.36,.42),coat,shoulder)
+  elbow=bpy.data.objects.new("Elbow joint",None);bpy.context.collection.objects.link(elbow);elbow.parent=shoulder;elbow.location=(0,0,-.39)
+  part("Forearm",(0,0,-.17),(.23,.34,.38),coat,elbow)
+  part("Hand",(0,-.015,-.39),(.22,.25,.18),skin,elbow)
   hip=bpy.data.objects.new("Hip joint",None);bpy.context.collection.objects.link(hip);hip.parent=root;hip.location=(side*.20,0,1.02)
-  part("Thigh and lower leg",(0,0,-.38),(.28,.38,.78),pants,hip)
-  part("Sneaker",(0,-.12,-.79),(.33,.56,.20),black,hip)
-  shoulder.rotation_mode="XYZ";hip.rotation_mode="XYZ"
-  for f in range(1,frames+1,max(1,frames//16)):
+  part("Thigh",(0,0,-.14),(.28,.38,.34),pants,hip)
+  knee=bpy.data.objects.new("Knee joint",None);bpy.context.collection.objects.link(knee);knee.parent=hip;knee.location=(0,0,-.31)
+  part("Shin",(0,0,-.17),(.25,.34,.38),pants,knee)
+  part("Sneaker",(0,-.12,-.39),(.33,.56,.20),black,knee)
+  for joint in (shoulder,elbow,hip,knee):joint.rotation_mode="XYZ"
+  for f in range(1,frames+1,max(1,frames//20)):
    phase=(f/max(1,frames-1))*math.pi*4
-   swing=math.sin(phase)*.52
-   shoulder.rotation_euler.x=-side*swing
-   hip.rotation_euler.x=side*swing
-   shoulder.keyframe_insert(data_path="rotation_euler",frame=f)
-   hip.keyframe_insert(data_path="rotation_euler",frame=f)
- for f in range(1,frames+1,max(1,frames//16)):
+   swing=math.sin(phase)
+   shoulder.rotation_euler.x=-side*swing*.48
+   elbow.rotation_euler.x=.12+.12*(1+math.cos(phase))
+   hip.rotation_euler.x=side*swing*.48
+   knee.rotation_euler.x=max(0,math.cos(phase))*-.42
+   for joint in (shoulder,elbow,hip,knee):joint.keyframe_insert(data_path="rotation_euler",frame=f)
+ for f in range(1,frames+1,max(1,frames//20)):
   phase=(f/max(1,frames-1))*math.pi*4
   root.location=(x+.08*math.sin(phase*.5),y-.28*(f/max(1,frames-1)),.025+.035*(1+math.cos(phase*2)))
   root.rotation_euler.z=.035*math.sin(phase*.5)
-  root.keyframe_insert(data_path="location",frame=f)
-  root.keyframe_insert(data_path="rotation_euler",frame=f)
+  root.keyframe_insert(data_path="location",frame=f);root.keyframe_insert(data_path="rotation_euler",frame=f)
+  head.rotation_euler.z=.10*math.sin(phase*.5)
+  head.rotation_euler.x=.035*math.cos(phase)
+  head.keyframe_insert(data_path="rotation_euler",frame=f)
  return root
 def camera(target=(0,0,1.4),loc=(3.6,-8,3.2)):
  bpy.ops.object.camera_add(location=loc);c=bpy.context.object;c.data.lens=48;s=bpy.context.scene
- for f,fac,side in [(1,1.08,-.12),(frames//2,.98,.12),(frames,0.92,-.08)]:
-  c.location=(loc[0]*fac+side,loc[1]*fac,loc[2]+.12*math.sin(f/frames*math.pi))
+ shots=[(1,1.22,-.65,.30,43),(frames//3,1.02,.45,.08,52),(2*frames//3,.88,.72,.42,58),(frames,1.08,-.30,.16,48)]
+ for f,fac,side,lift,lens in shots:
+  c.location=(loc[0]*fac+side,loc[1]*fac,loc[2]+lift)
   c.rotation_euler=(Vector(target)-c.location).to_track_quat("-Z","Y").to_euler()
   c.keyframe_insert(data_path="location",frame=f);c.keyframe_insert(data_path="rotation_euler",frame=f)
-  c.data.lens=48+2*math.sin(f/frames*math.pi);c.data.keyframe_insert(data_path="lens",frame=f)
+  c.data.lens=lens;c.data.keyframe_insert(data_path="lens",frame=f)
  s.camera=c
 def setup():
  bpy.ops.object.select_all(action="SELECT");bpy.ops.object.delete(use_global=False)
