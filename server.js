@@ -84,14 +84,14 @@ const server = http.createServer(async (req,res) => {
       if(!tokenResponse.ok || !tokenData.access_token) return json(res,502,{error:"Could not refresh YouTube access",details:tokenData.error_description||tokenData.error||"Google token refresh failed"});
       const title=String(req.headers["x-video-title"]||"UNTOLD STORIES").slice(0,100);
       const description="An original suspense story from UNTOLD STORIES. Subscribe for more stories. #shorts #mystery #storytime";
-      const init=await fetch("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",{method:"POST",headers:{authorization:"Bearer "+tokenData.access_token,"content-type":"application/json","x-upload-content-type":"video/mp4","x-upload-content-length":String(video.length)},body:JSON.stringify({snippet:{title,description,tags:["shorts","mystery","storytime","untoldstories"],categoryId:"22"},status:{privacyStatus:"private",selfDeclaredMadeForKids:false}})});
+      const init=await fetch("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",{method:"POST",headers:{authorization:"Bearer "+tokenData.access_token,"content-type":"application/json","x-upload-content-type":"video/mp4","x-upload-content-length":String(video.length)},body:JSON.stringify({snippet:{title,description,tags:["shorts","mystery","storytime","untoldstories"],categoryId:"22"},status:{privacyStatus:"public",selfDeclaredMadeForKids:false}})});
       if(!init.ok) return json(res,502,{error:"YouTube upload could not be initialized",details:(await init.text()).slice(0,1200)});
       const uploadUrl=init.headers.get("location");
       if(!uploadUrl) return json(res,502,{error:"YouTube did not return an upload URL"});
       const uploaded=await fetch(uploadUrl,{method:"PUT",headers:{"content-type":"video/mp4","content-length":String(video.length)},body:video});
       const uploadData=await uploaded.json().catch(()=>({}));
       if(!uploaded.ok) return json(res,502,{error:"YouTube video transfer failed",details:uploadData.error?.message||"Upload failed"});
-      return json(res,200,{ok:true,videoId:uploadData.id,privacyStatus:"private",url:uploadData.id?"https://www.youtube.com/watch?v="+uploadData.id:null});
+      return json(res,200,{ok:true,videoId:uploadData.id,privacyStatus:"public",url:uploadData.id?"https://www.youtube.com/watch?v="+uploadData.id:null});
     }catch(error){return json(res,500,{error:"YouTube upload failed",details:error.message||"Unexpected server error"});}
   }
   if(req.method==="GET" && url.pathname==="/health") return json(res,200,{ok:true,service:"untold-stories-api",version:"0.1.0"});
