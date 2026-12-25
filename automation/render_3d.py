@@ -79,7 +79,7 @@ def camera(target=(0,0,1.4),loc=(3.6,-8,3.2)):
  s.camera=c
 def setup():
  bpy.ops.object.select_all(action="SELECT");bpy.ops.object.delete(use_global=False)
- s=bpy.context.scene;s.render.engine="BLENDER_EEVEE_NEXT";s.render.resolution_x=W;s.render.resolution_y=H;s.render.resolution_percentage=100;s.render.fps=FPS;s.frame_start=1;s.frame_end=frames
+ s=bpy.context.scene;s.render.engine="BLENDER_EEVEE";s.render.resolution_x=W;s.render.resolution_y=H;s.render.resolution_percentage=100;s.render.fps=FPS;s.frame_start=1;s.frame_end=frames
  s.render.image_settings.file_format="PNG";s.render.image_settings.color_mode="RGB"
  s.display.shading.light="STUDIO";s.display.shading.studiolight_rotate_z=0.45;s.display.shading.color_type="MATERIAL";s.display.shading.show_shadows=True;s.display.shading.show_cavity=True;s.display.shading.cavity_type='BOTH';s.display.shading.curvature_ridge_factor=1.35;s.display.shading.curvature_valley_factor=1.1;s.display.shading.shadow_intensity=0.7;s.view_settings.view_transform="Standard"
  s.world.color=(.012,.016,.04)
