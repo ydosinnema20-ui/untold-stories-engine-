@@ -26,19 +26,35 @@ def actor(x,y,coat=shirt):
  root=bpy.data.objects.new("Animated character rig",None);bpy.context.collection.objects.link(root);root.location=(x,y,0)
  def part(n,loc,scale,mat,parent=root):
   o=cube(n,(0,0,0),scale,mat);o.parent=parent;o.location=loc;return o
- part("Torso",(0,0,1.48),(.78,.42,.88),coat)
- part("Jacket front",(0,-.218,1.48),(.34,.025,.70),violet)
- head=bpy.data.objects.new("Head swivel",None);bpy.context.collection.objects.link(head);head.parent=root;head.location=(0,0,2.18)
- part("Square head",(0,0,0),(.62,.58,.62),skin,head)
- part("Hair cap",(0,.01,.31),(.68,.60,.20),hair,head)
- part("Hair fringe",(0,-.285,.22),(.46,.045,.18),hair,head)
- part("Hair left",(-.29,.02,.17),(.10,.56,.27),hair,head);part("Hair right",(.29,.02,.17),(.10,.56,.27),hair,head)
- for ex in (-.14,.14):
-  part("Eye",(ex,-.30,.04),(.075,.025,.085),white,head)
-  part("Pupil",(ex,-.32,.04),(.03,.012,.04),black,head)
-  part("Eyebrow",(ex,-.305,.14),(.12,.035,.035),hair,head)
- part("Nose",(0,-.34,-.04),(.07,.07,.07),skin,head)
- part("Mouth",(0,-.315,-.12),(.16,.025,.035),black,head)
+ # Original Roblox-inspired R6 avatar: clean block proportions, layered outfit and readable face.
+ part("Classic block torso",(0,0,1.48),(.78,.42,.88),coat)
+ part("Hoodie front panel",(0,-.218,1.48),(.34,.025,.70),violet)
+ part("Hoodie pocket",(0,-.245,1.25),(.34,.035,.19),pants)
+ for sx in (-.19,.19):
+  part("Hoodie drawstring",(sx,-.25,1.70),(.025,.025,.20),white)
+ part("Neck",(0,0,1.98),(.22,.25,.18),skin)
+ head=bpy.data.objects.new("Expressive avatar head",None);bpy.context.collection.objects.link(head);head.parent=root;head.location=(0,0,2.18)
+ part("Classic square avatar head",(0,0,0),(.66,.62,.66),skin,head)
+ # Distinct hairstyle with layered angular locks, not a featureless cube.
+ part("Hair cap",(0,.015,.32),(.72,.64,.20),hair,head)
+ part("Hair fringe",(0,-.302,.22),(.48,.045,.18),hair,head)
+ part("Hair side lock L",(-.31,-.02,.12),(.12,.52,.34),hair,head)
+ part("Hair side lock R",(.31,-.02,.12),(.12,.52,.34),hair,head)
+ part("Hair swept spike",(.18,.02,.47),(.22,.30,.18),hair,head)
+ # Large readable cartoon eyes and eyebrows for emotion at phone-screen size.
+ for ex in (-.155,.155):
+  part("Cartoon eye",(ex,-.316,.055),(.105,.026,.13),white,head)
+  part("Eye pupil",(ex,-.337,.045),(.052,.018,.075),black,head)
+  part("Expressive eyebrow",(ex,-.326,.17),(.15,.035,.045),hair,head)
+ part("Small nose",(0,-.345,-.035),(.065,.055,.065),skin,head)
+ part("Friendly curved smile",(0,-.333,-.145),(.20,.022,.045),black,head)
+ # Backpack and shoulder straps make the silhouette feel like a game avatar.
+ part("Adventure backpack",(0,.285,1.48),(.48,.22,.62),pants)
+ for sx in (-.25,.25):
+  part("Backpack strap",(sx,-.226,1.54),(.09,.035,.72),amber)
+ # Outfit accents and wrist bands help distinguish the hero from background actors.
+ for sx in (-.43,.43):
+  part("Sleeve cuff",(sx,-.015,1.57),(.27,.37,.12),amber)
  for side in (-1,1):
   shoulder=bpy.data.objects.new("Shoulder joint",None);bpy.context.collection.objects.link(shoulder);shoulder.parent=root;shoulder.location=(side*.43,0,1.84)
   part("Upper arm",(0,0,-.19),(.25,.36,.42),coat,shoulder)
@@ -70,7 +86,8 @@ def actor(x,y,coat=shirt):
  return root
 def camera(target=(0,0,1.4),loc=(3.6,-8,3.2)):
  bpy.ops.object.camera_add(location=loc);c=bpy.context.object;c.data.lens=48;s=bpy.context.scene
- shots=[(1,1.28,-.85,.38,42),(frames//3,1.02,.55,.12,52),(2*frames//3,.86,.82,.48,62),(frames,1.12,-.42,.22,48)]
+ # Animated cinematic coverage: establishing wide, character push-in, reveal close-up, dramatic pullback.
+ shots=[(1,1.42,-1.05,.48,38),(frames//3,1.02,.55,.18,52),(2*frames//3,.78,.92,.62,68),(frames,1.18,-.55,.28,46)]
  for f,fac,side,lift,lens in shots:
   c.location=(loc[0]*fac+side,loc[1]*fac,loc[2]+lift)
   c.rotation_euler=(Vector(target)-c.location).to_track_quat("-Z","Y").to_euler()
@@ -81,8 +98,8 @@ def setup():
  bpy.ops.object.select_all(action="SELECT");bpy.ops.object.delete(use_global=False)
  s=bpy.context.scene;s.render.engine="BLENDER_EEVEE";s.render.resolution_x=W;s.render.resolution_y=H;s.render.resolution_percentage=100;s.render.fps=FPS;s.frame_start=1;s.frame_end=frames
  s.render.image_settings.file_format="PNG";s.render.image_settings.color_mode="RGB"
- s.eevee.taa_render_samples=8
- s.display.shading.light="STUDIO";s.display.shading.studiolight_rotate_z=0.45;s.display.shading.color_type="MATERIAL";s.display.shading.show_shadows=False;s.display.shading.show_cavity=False;s.view_settings.view_transform="Standard"
+ s.eevee.taa_render_samples=12
+ s.display.shading.light="STUDIO";s.display.shading.studiolight_rotate_z=0.45;s.display.shading.color_type="MATERIAL";s.display.shading.show_shadows=True;s.display.shading.show_cavity=True;s.display.shading.cavity_type="BOTH";s.display.shading.curvature_ridge_factor=1.2;s.display.shading.curvature_valley_factor=1.0;s.view_settings.view_transform="Standard";s.view_settings.look="Medium High Contrast";s.view_settings.exposure=0;s.view_settings.gamma=1
  s.world.color=(.012,.016,.04)
  s.world.use_nodes=True;s.world.node_tree.nodes["Background"].inputs[0].default_value=(.012,.016,.04,1);s.world.node_tree.nodes["Background"].inputs[1].default_value=.22
  cube("Floor",(0,0,-.18),(14,14,.3),floor)
