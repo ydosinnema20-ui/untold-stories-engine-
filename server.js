@@ -65,6 +65,35 @@ const server = http.createServer(async (req,res) => {
       return html(res,200,"<!doctype html><html><head><meta name=viewport content='width=device-width,initial-scale=1'><title>UNTOLD STORIES OAuth</title></head><body style='font:16px system-ui;max-width:760px;margin:40px auto;padding:20px'><h2>YouTube-autorisatie gelukt</h2><p>Kopieer deze refresh token rechtstreeks naar Render als geheime environment variable met de naam <b>YOUTUBE_REFRESH_TOKEN</b>. Deel deze token met niemand en plak hem niet in ChatGPT.</p><textarea id=t readonly style='width:100%;height:110px'>"+token+"</textarea><p><button onclick='navigator.clipboard.writeText(document.getElementById(&quot;t&quot;).value)'>Kopieer refresh token</button></p><p>Na het opslaan kun je dit tabblad sluiten. Deze pagina bewaart de token niet op de server.</p></body></html>");
     }catch(error){return html(res,500,"<h2>OAuth-fout</h2><p>"+escapeHtml(error.message||"Onbekende fout")+"</p>");}
   }
+  if(req.method==="POST" && url.pathname==="/api/youtube/upload"){
+    const supplied=Buffer.from((req.headers.authorization||"").replace(/^Bearer\\s+/i,""));
+    const expected=Buffer.from(process.env.YOUTUBE_UPLOAD_SECRET||"");
+    if(!expected.length || supplied.length!==expected.length || !timingSafeEqual(supplied,expected)) return json(res,401,{error:"Unauthorized upload request"});
+    if(!process.env.YOUTUBE_CLIENT_ID || !process.env.YOUTUBE_CLIENT_SECRET || !process.env.YOUTUBE_REFRESH_TOKEN) return json(res,503,{error:"YouTube OAuth credentials are incomplete"});
+    const chunks=[]; let size=0; const maxBytes=90*1024*1024;
+    try{
+      for await (const chunk of req){
+        size+=chunk.length;
+        if(size>maxBytes) return json(res,413,{error:"Video exceeds the 90 MB upload limit"});
+        chunks.push(chunk);
+      }
+      if(!size) return json(res,400,{error:"No video data received"});
+      const video=Buffer.concat(chunks);
+      const tokenResponse=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({client_id:process.env.YOUTUBE_CLIENT_ID,client_secret:process.env.YOUTUBE_CLIENT_SECRET,refresh_token:process.env.YOUTUBE_REFRESH_TOKEN,grant_type:"refresh_token"})});
+      const tokenData=await tokenResponse.json().catch(()=>({}));
+      if(!tokenResponse.ok || !tokenData.access_token) return json(res,502,{error:"Could not refresh YouTube access",details:tokenData.error_description||tokenData.error||"Google token refresh failed"});
+      const title=String(req.headers["x-video-title"]||"UNTOLD STORIES").slice(0,100);
+      const description="An original suspense story from UNTOLD STORIES. Subscribe for more stories. #shorts #mystery #storytime";
+      const init=await fetch("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",{method:"POST",headers:{authorization:"Bearer "+tokenData.access_token,"content-type":"application/json","x-upload-content-type":"video/mp4","x-upload-content-length":String(video.length)},body:JSON.stringify({snippet:{title,description,tags:["shorts","mystery","storytime","untoldstories"],categoryId:"22"},status:{privacyStatus:"private",selfDeclaredMadeForKids:false}})});
+      if(!init.ok) return json(res,502,{error:"YouTube upload could not be initialized",details:(await init.text()).slice(0,1200)});
+      const uploadUrl=init.headers.get("location");
+      if(!uploadUrl) return json(res,502,{error:"YouTube did not return an upload URL"});
+      const uploaded=await fetch(uploadUrl,{method:"PUT",headers:{"content-type":"video/mp4","content-length":String(video.length)},body:video});
+      const uploadData=await uploaded.json().catch(()=>({}));
+      if(!uploaded.ok) return json(res,502,{error:"YouTube video transfer failed",details:uploadData.error?.message||"Upload failed"});
+      return json(res,200,{ok:true,videoId:uploadData.id,privacyStatus:"private",url:uploadData.id?"https://www.youtube.com/watch?v="+uploadData.id:null});
+    }catch(error){return json(res,500,{error:"YouTube upload failed",details:error.message||"Unexpected server error"});}
+  }
   if(req.method==="GET" && url.pathname==="/health") return json(res,200,{ok:true,service:"untold-stories-api",version:"0.1.0"});
   if(req.method==="GET" && url.pathname==="/api/status") return json(res,200,{aiProviderConfigured:requiredEnv.every(k=>Boolean(process.env[k])),templateGeneratorAvailable:true,configured:requiredEnv.filter(k=>Boolean(process.env[k])).map(k=>k.replace("AI_","")),youtubeConfigured:Boolean(process.env.YOUTUBE_CLIENT_ID&&process.env.YOUTUBE_CLIENT_SECRET),message:"Free template generation is available; external AI is optional."});
   if(req.method==="POST" && url.pathname==="/api/story/generate"){
