@@ -70,11 +70,6 @@ def camera(target=(0,0,1.4),loc=(3.6,-8,3.2)):
   c.keyframe_insert(data_path="location",frame=f);c.keyframe_insert(data_path="rotation_euler",frame=f)
   c.data.lens=lens;c.data.keyframe_insert(data_path="lens",frame=f)
  s.camera=c
- for fc in c.animation_data.action.fcurves:
-  for kp in fc.keyframe_points:
-   kp.interpolation="BEZIER"
-   kp.handle_left_type="AUTO_CLAMPED"
-   kp.handle_right_type="AUTO_CLAMPED"
 def setup():
  bpy.ops.object.select_all(action="SELECT");bpy.ops.object.delete(use_global=False)
  s=bpy.context.scene;s.render.engine="BLENDER_WORKBENCH";s.render.resolution_x=W;s.render.resolution_y=H;s.render.resolution_percentage=100;s.render.fps=FPS;s.frame_start=1;s.frame_end=frames
