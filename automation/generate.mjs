@@ -65,6 +65,141 @@ const storyBlueprints = [
   }
 ];
 
+const scenePlans = {
+  "The Room That Wasn't on the Map": [
+    [
+      "hotel_lift",
+      "Hotel elevator display shows an impossible floor number; protagonist waits in elevator."
+    ],
+    [
+      "impossible_hotel_corridor",
+      "Long empty hotel corridor with one illuminated door; protagonist cautiously steps out."
+    ],
+    [
+      "guestbook_tomorrow",
+      "Suitcase with protagonist's name beside an open guestbook on a hotel desk."
+    ],
+    [
+      "phone_warning",
+      "Old room telephone ringing beside the guestbook; protagonist recoils."
+    ],
+    [
+      "double_in_lift",
+      "Elevator doors open to reveal an identical version of protagonist waiting inside."
+    ]
+  ],
+  "The Message That Arrived Tomorrow": [
+    [
+      "phone_voicemail",
+      "Smartphone glowing with a voicemail notification in a dark apartment; protagonist listens."
+    ],
+    [
+      "front_door_warning",
+      "Protagonist stares at a locked front door after hearing a warning."
+    ],
+    [
+      "empty_doorbell_camera",
+      "Doorbell security camera screen shows an empty porch at night."
+    ],
+    [
+      "door_closing",
+      "Front door slowly clicks shut behind protagonist; close-up of latch."
+    ],
+    [
+      "wet_footprint",
+      "Single wet footprint on dark hallway floor points toward protagonist."
+    ]
+  ],
+  "The Photograph Changed Overnight": [
+    [
+      "attic_photo_discovery",
+      "Dusty attic with an old framed family photograph; protagonist discovers it."
+    ],
+    [
+      "figure_in_photo",
+      "Close view of figure inside family photograph subtly turning toward camera."
+    ],
+    [
+      "photo_reflection",
+      "Framed photograph reflected in dark window, extra silhouette visible in reflection."
+    ],
+    [
+      "camera_reveal",
+      "Figure in photograph holds a tiny camera matching protagonist's camera."
+    ],
+    [
+      "person_inside_photo",
+      "Protagonist appears trapped behind glass of now-empty framed photograph."
+    ]
+  ],
+  "The Last Train Home": [
+    [
+      "closed_station",
+      "Deserted train station at night with glowing departure board despite closure."
+    ],
+    [
+      "empty_train",
+      "Stationary train at abandoned platform, all windows dark; protagonist approaches."
+    ],
+    [
+      "named_ticket",
+      "Close-up of paper ticket printed with protagonist's name and old home address."
+    ],
+    [
+      "ghost_passengers",
+      "Inside train, shadowy familiar passengers sit silently and watch protagonist."
+    ],
+    [
+      "train_departure",
+      "Train doors close as conductor looks directly at protagonist from inside."
+    ]
+  ],
+  "The Apartment Next Door Was Empty": [
+    [
+      "apartment_wall",
+      "Shared apartment wall at night as protagonist hears knocking from next door."
+    ],
+    [
+      "empty_neighbor_room",
+      "Empty unfurnished apartment beyond open doorway, bare sockets and empty floor."
+    ],
+    [
+      "hidden_handset",
+      "Loose wall panel removed to reveal old wired telephone handset in hidden cavity."
+    ],
+    [
+      "voice_through_wall",
+      "Protagonist holds handset against wall, startled by voice from other side."
+    ],
+    [
+      "phone_in_bedroom",
+      "Phone rings alone in protagonist's own dark bedroom."
+    ]
+  ],
+  "The Minute Nobody Remembered": [
+    [
+      "clock_skip",
+      "Microwave clock changes from 8:40 to 8:42 while protagonist watches."
+    ],
+    [
+      "street_time_gap",
+      "City street frozen in eerie silence, pedestrians motionless as protagonist moves."
+    ],
+    [
+      "security_camera_alley",
+      "Security camera monitor shows protagonist entering unfamiliar alley."
+    ],
+    [
+      "missing_person_posters",
+      "Narrow alley wall covered with missing-person posters, newest poster shows protagonist."
+    ],
+    [
+      "vanishing_alley",
+      "Alley swallows protagonist as digital clocks return to 8:41."
+    ]
+  ]
+};
+
 const selected = choose(storyBlueprints);
 const title = titleInput || selected.title;
 const hook = selected.hook;
@@ -102,13 +237,12 @@ const story = {
   hook,
   narration,
   story: narration,
-  visual_beats: [
-    { narration: hook, visual_prompt: "Vertical cinematic close-up establishing the exact mystery in the opening line; no text." },
-    { narration: selected.setup, visual_prompt: "Show the protagonist discovering the central clue in a detailed, story-specific location; vertical 9:16." },
-    { narration: selected.escalation, visual_prompt: "A clear visual escalation with a new clue, a visible reaction and purposeful camera movement; vertical 9:16." },
-    { narration: selected.reveal, visual_prompt: "Reveal the central twist visually and clearly, with dramatic but grounded lighting; vertical 9:16." },
-    { narration: selected.ending, visual_prompt: "A memorable final image that pays off the last line, then a clean cut to black; vertical 9:16." }
-  ],
+  visual_beats: (scenePlans[selected.title] || scenePlans["The Apartment Next Door Was Empty"]).map(([scene, visual_prompt], i) => ({
+    narration: storyParts[i],
+    scene,
+    visual_prompt,
+    shot: ["establishing", "medium", "clue_closeup", "reaction", "final_reveal"][i]
+  })),
   twist: selected.reveal,
   ending: selected.ending,
   wordCount,
