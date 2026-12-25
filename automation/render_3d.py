@@ -54,14 +54,14 @@ def actor(x,y,coat=shirt):
   for f in range(1,frames+1):
    phase=(f/max(1,frames-1))*math.pi*4
    swing=math.sin(phase)
-   shoulder.rotation_euler.x=-side*swing*.48
+   shoulder.rotation_euler.x=-side*swing*.72
    elbow.rotation_euler.x=.12+.12*(1+math.cos(phase))
-   hip.rotation_euler.x=side*swing*.48
+   hip.rotation_euler.x=side*swing*.66
    knee.rotation_euler.x=max(0,math.cos(phase))*-.42
    for joint in (shoulder,elbow,hip,knee):joint.keyframe_insert(data_path="rotation_euler",frame=f)
  for f in range(1,frames+1):
   phase=(f/max(1,frames-1))*math.pi*4
-  root.location=(x+.08*math.sin(phase*.5),y-.28*(f/max(1,frames-1)),.025+.035*(1+math.cos(phase*2)))
+  root.location=(x+.16*math.sin(phase*.5),y-.82*(f/max(1,frames-1)),.025+.055*(1+math.cos(phase*2)))
   root.rotation_euler.z=.035*math.sin(phase*.5)
   root.keyframe_insert(data_path="location",frame=f);root.keyframe_insert(data_path="rotation_euler",frame=f)
   head.rotation_euler.z=.10*math.sin(phase*.5)
@@ -256,32 +256,78 @@ def build(i):
     cube("Lab workbench",(x,1,.75),(1.7,.8,.15),white);cube("Sealed specimen chamber",(x,1.1,1.7),(.85,.65,1.5),violet)
   else:
    for x in (-2.4,2.4):cube("Distinctive location wall",(x,2,1.7),(.25,4,3.4),wall)
-  # Each beat stages a different action and clue, not just a repeated portrait.
-  actor(-.95,-1.25)
-  if i==0:
-   cube("Story entrance",(1.0,1.0,1.25),(1.15,.16,2.5),amber)
-  elif i==1:
-   if "camera" in prompt or "reflection" in prompt:
-    cube("Anomaly monitor",(.8,-.4,1.35),(1.25,.12,.9),black);cube("Impossible image",(.8,-.48,1.35),(1.05,.03,.7),violet)
-   elif "clock" in prompt or "countdown" in prompt:
-    cube("Anomalous clock",(.8,1.6,2.2),(1.0,.12,.4),amber)
+  # Story-specific staging: each narration beat gets its own visible action.
+  hero=actor(-.95,-1.25)
+  if "lighthouse" in location:
+   # Spiral stair, lantern room windows and the rotating beacon make the setting unmistakable.
+   for j in range(7):
+    step=cube("ACTION_lighthouse_stair",(0.9-j*.18,.35-j*.34,.18+j*.32),(1.35,.72,.12),violet)
+    step.rotation_euler.y=-.10
+   for x in (-1.25,1.25):
+    cube("Lantern room window",(x,2.03,3.05),(.10,.12,.95),amber)
+   beacon=bpy.data.objects.new("ACTION_rotating_lighthouse_beam",None);bpy.context.collection.objects.link(beacon);beacon.location=(0,1.85,3.05)
+   for f,a in ((1,0),(frames//2,math.pi),(frames,math.pi*2)):
+    beacon.rotation_euler.z=a;beacon.keyframe_insert(data_path="rotation_euler",frame=f)
+   if i==0:
+    door=cube("ACTION_entry_door",(1.25,.1,1.25),(.12,1.1,2.5),amber)
+    for f,a in ((1,0),(frames//2,-.55),(frames,.05)):
+     door.rotation_euler.z=a;door.keyframe_insert(data_path="rotation_euler",frame=f)
+    for joint in [o for o in hero.children if "Shoulder joint" in o.name]:
+     joint.rotation_euler.x=-.8;joint.keyframe_insert(data_path="rotation_euler",frame=frames//2)
+   elif i==1:
+    speaker=cube("ACTION_intercom_speaker",(.75,.35,1.8),(.65,.12,.55),black)
+    for j in range(4):
+     bar=cube("ACTION_voice_wave",(.35+j*.25,.26,1.8),(.07,.035,.16),amber)
+     for f,z in ((1,.12),(frames//2,.42 if j%2 else .28),(frames,.12)):
+      bar.dimensions.z=z;bar.keyframe_insert(data_path="dimensions",frame=f)
+    for joint in [o for o in hero.children if "Shoulder joint" in o.name]:
+     joint.rotation_euler.x=-1.05;joint.keyframe_insert(data_path="rotation_euler",frame=frames//2)
+   elif i==2:
+    panel=cube("ACTION_service_panel",(.8,.25,1.45),(.95,.12,1.25),pants)
+    cassette=cube("ACTION_cassette",(.8,-.05,1.35),(.55,.12,.32),amber)
+    for f,a in ((1,0),(frames//2,-1.0),(frames,-1.0)):
+     panel.rotation_euler.z=a;panel.keyframe_insert(data_path="rotation_euler",frame=f)
+    for f,z in ((1,.95),(frames//2,1.35),(frames,1.35)):
+     cassette.location.z=z;cassette.keyframe_insert(data_path="location",frame=f)
+    for joint in [o for o in hero.children if "Shoulder joint" in o.name]:
+     joint.rotation_euler.x=-1.2;joint.keyframe_insert(data_path="rotation_euler",frame=frames//2)
+   elif i==3:
+    gear=bpy.data.objects.new("ACTION_ancient_mechanism",None);bpy.context.collection.objects.link(gear);gear.location=(.8,1.35,1.75)
+    for rad in (.72,.42):
+     bpy.ops.mesh.primitive_torus_add(major_radius=rad,minor_radius=.09,major_segments=32,minor_segments=8,location=gear.location)
+     part=bpy.context.object;part.name="ACTION_gear_ring";part.data.materials.append(amber);part.parent=gear;part.location=(0,0,0)
+    for f,a in ((1,0),(frames//2,math.pi),(frames,math.pi*2)):
+     gear.rotation_euler.y=a;gear.keyframe_insert(data_path="rotation_euler",frame=f)
+    shadow=actor(1.35,1.35,hair)
+    shadow.scale=(1.35,1.35,1.35)
+    shadow.keyframe_insert(data_path="scale",frame=1);shadow.scale=(1.8,1.8,1.8);shadow.keyframe_insert(data_path="scale",frame=frames)
    else:
-    cube("Anomaly evidence",(.8,.4,1.25),(.9,.9,1.5),violet)
-    actor(1.0,1.4,hair)
-  elif i==2:
-   cube("Discovered clue",(.8,-.2,1.0),(.95,.12,.7),amber)
-   cube("Clue pedestal",(.8,.1,.5),(1.15,.8,.15),pants)
-  elif i==3:
-   cube("Reveal structure",(.8,1.5,1.7),(1.7,.18,2.6),violet)
-   actor(1.05,1.0,hair)
+    exitdoor=cube("ACTION_escape_door",(1.25,.2,1.35),(.14,1.3,2.7),amber)
+    for f,a in ((1,0),(frames//2,-1.15),(frames,-1.35)):
+     exitdoor.rotation_euler.z=a;exitdoor.keyframe_insert(data_path="rotation_euler",frame=f)
+    hero.location=(-.95,-1.25,0);hero.keyframe_insert(data_path="location",frame=1)
+    hero.location=(.35,.25,0);hero.keyframe_insert(data_path="location",frame=frames)
   else:
-   cube("Final escape route",(1.1,1.6,1.5),(1.5,.12,2.8),amber)
-   actor(1.0,1.2,hair)
+   if i==0:
+    cube("Story entrance",(1.0,1.0,1.25),(1.15,.16,2.5),amber)
+   elif i==1:
+    if "camera" in prompt or "reflection" in prompt:
+     cube("Anomaly monitor",(.8,-.4,1.35),(1.25,.12,.9),black);cube("Impossible image",(.8,-.48,1.35),(1.05,.03,.7),violet)
+    elif "clock" in prompt or "countdown" in prompt:
+     cube("Anomalous clock",(.8,1.6,2.2),(1.0,.12,.4),amber)
+    else:
+     cube("Anomaly evidence",(.8,.4,1.25),(.9,.9,1.5),violet);actor(1.0,1.4,hair)
+   elif i==2:
+    cube("Discovered clue",(.8,-.2,1.0),(.95,.12,.7),amber);cube("Clue pedestal",(.8,.1,.5),(1.15,.8,.15),pants)
+   elif i==3:
+    cube("Reveal structure",(.8,1.5,1.7),(1.7,.18,2.6),violet);actor(1.05,1.0,hair)
+   else:
+    cube("Final escape route",(1.1,1.6,1.5),(1.5,.12,2.8),amber);actor(1.0,1.2,hair)
   print("Dynamic scene",i+1,"for",location,":",beat.get("visual_prompt",""))
  cube("Brand accent",(2.7,2.45,.12),(.8,.06,.08),violet)
  # Every story prop receives subtle, continuous motion instead of remaining a still backdrop.
  for obj in list(bpy.context.scene.objects):
-  if obj.type=="MESH" and obj.parent is None and obj.name not in ("Floor","Back wall","Left wall","Right wall","Door frame","Dark doorway"):
+  if obj.type=="MESH" and obj.parent is None and not obj.name.startswith("ACTION_") and obj.name not in ("Floor","Back wall","Left wall","Right wall","Door frame","Dark doorway"):
    base=obj.location.copy();rot=obj.rotation_euler.copy()
    for f,offset,angle in ((1,0,0),(frames//2,.055,.045),(frames,.0,0)):
     obj.location=base+Vector((0,0,offset));obj.rotation_euler=rot;obj.rotation_euler.z+=angle
