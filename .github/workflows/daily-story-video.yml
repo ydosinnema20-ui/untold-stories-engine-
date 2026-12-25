@@ -44,7 +44,7 @@ concurrency:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -91,7 +91,7 @@ jobs:
         run: |
           DURATION=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 output/voice.wav)
           ffmpeg -y -i output/animated-background.mp4 -i output/voice.wav \
-            -vf "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='UNTOLD STORIES':fontcolor=white:fontsize=48:x=(w-text_w)/2:y=90:shadowcolor=black:shadowx=2:shadowy=2,drawbox=x=70:y=180:w=940:h=4:color=#a78bfa@0.9:t=fill,subtitles=output/captions.srt:force_style='FontName=DejaVu Sans,FontSize=22,PrimaryColour=&H00FFFFFF,OutlineColour=&H80000000,BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV=300'" \
+            -vf "scale=480:854:flags=lanczos,minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='UNTOLD STORIES':fontcolor=white:fontsize=48:x=(w-text_w)/2:y=90:shadowcolor=black:shadowx=2:shadowy=2,drawbox=x=70:y=180:w=940:h=4:color=#a78bfa@0.9:t=fill,subtitles=output/captions.srt:force_style='FontName=DejaVu Sans,FontSize=22,PrimaryColour=&H00FFFFFF,OutlineColour=&H80000000,BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV=300'" \
             -t "$DURATION" -c:v libx264 -preset veryfast -pix_fmt yuv420p -r 30 -c:a aac -b:a 160k -shortest -movflags +faststart output/untold-stories.mp4
       - name: Upload video publicly to UNTOLD STORIES on YouTube
         if: ${{ github.event_name == 'schedule' && inputs.sample != true }}
