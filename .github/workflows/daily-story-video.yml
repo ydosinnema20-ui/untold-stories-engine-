@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'automation/render_3d.py'
+      - 'automation/generate.mjs'
       - '.github/workflows/daily-story-video.yml'
   workflow_dispatch:
     inputs:
