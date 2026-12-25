@@ -23,7 +23,7 @@ const createOAuthState = () => {
 const verifyOAuthState = state => {
   if (!state || !process.env.YOUTUBE_CLIENT_SECRET) return false;
   const parts = state.split(".");
-  if (parts.length !== 3 || !/^\\d+$/.test(parts[0]) || !/^[a-f0-9]{48}$/.test(parts[1]) || !/^[a-f0-9]{64}$/.test(parts[2])) return false;
+  if (parts.length !== 3 || !/^[0-9]+$/.test(parts[0]) || !/^[a-f0-9]{48}$/.test(parts[1]) || !/^[a-f0-9]{64}$/.test(parts[2])) return false;
   const issuedAt = Number(parts[0]);
   if (!Number.isFinite(issuedAt) || Date.now() - issuedAt > 15 * 60 * 1000 || issuedAt > Date.now() + 60000) return false;
   const payload = parts[0] + "." + parts[1];
