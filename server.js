@@ -1,6 +1,6 @@
 import http from "node:http";
 import { URL } from "node:url";
-import { randomBytes } from "node:crypto";
+import { randomBytes, createHmac, timingSafeEqual } from "node:crypto";
 
 const PORT = Number(process.env.PORT || 3000);
 const requiredEnv = ["AI_API_KEY", "AI_BASE_URL", "AI_MODEL"];
@@ -12,7 +12,25 @@ const readBody = req => new Promise((resolve,reject) => {
   let data=""; req.on("data",chunk=>{data+=chunk;if(data.length>1_000_000){reject(new Error("Request too large"));req.destroy();}});
   req.on("end",()=>{try{resolve(JSON.parse(data||"{}"));}catch{reject(new Error("Invalid JSON"));}});
 });
-const oauthStates = new Map();
+// Stateless OAuth state survives Render sleep/restarts.
+const createOAuthState = () => {
+  const issuedAt = Date.now().toString();
+  const nonce = randomBytes(24).toString("hex");
+  const payload = issuedAt + "." + nonce;
+  const signature = createHmac("sha256", process.env.YOUTUBE_CLIENT_SECRET).update(payload).digest("hex");
+  return payload + "." + signature;
+};
+const verifyOAuthState = state => {
+  if (!state || !process.env.YOUTUBE_CLIENT_SECRET) return false;
+  const parts = state.split(".");
+  if (parts.length !== 3 || !/^\\d+$/.test(parts[0]) || !/^[a-f0-9]{48}$/.test(parts[1]) || !/^[a-f0-9]{64}$/.test(parts[2])) return false;
+  const issuedAt = Number(parts[0]);
+  if (!Number.isFinite(issuedAt) || Date.now() - issuedAt > 15 * 60 * 1000 || issuedAt > Date.now() + 60000) return false;
+  const payload = parts[0] + "." + parts[1];
+  const expected = createHmac("sha256", process.env.YOUTUBE_CLIENT_SECRET).update(payload).digest();
+  const supplied = Buffer.from(parts[2], "hex");
+  return supplied.length === expected.length && timingSafeEqual(supplied, expected);
+};
 const YOUTUBE_REDIRECT_URI = process.env.YOUTUBE_REDIRECT_URI || "https://untold-stories-api.onrender.com/oauth2callback";
 const html = (res, status, body) => { res.writeHead(status, {"content-type":"text/html; charset=utf-8","cache-control":"no-store"}); res.end(body); };
 const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -21,8 +39,7 @@ const server = http.createServer(async (req,res) => {
   const url = new URL(req.url,"http://localhost");
   if(req.method==="GET" && url.pathname==="/oauth/start"){
     if(!process.env.YOUTUBE_CLIENT_ID || !process.env.YOUTUBE_CLIENT_SECRET) return html(res,503,"<h2>YouTube OAuth nog niet ingesteld</h2><p>Voeg YOUTUBE_CLIENT_ID en YOUTUBE_CLIENT_SECRET toe als geheime environment variables in Render en probeer opnieuw.</p>");
-    const state=randomBytes(24).toString("hex");
-    oauthStates.set(state,Date.now()+10*60*1000);
+    const state=createOAuthState();
     const auth=new URL("https://accounts.google.com/o/oauth2/v2/auth");
     auth.searchParams.set("client_id",process.env.YOUTUBE_CLIENT_ID);
     auth.searchParams.set("redirect_uri",YOUTUBE_REDIRECT_URI);
@@ -35,9 +52,7 @@ const server = http.createServer(async (req,res) => {
   }
   if(req.method==="GET" && url.pathname==="/oauth2callback"){
     const state=url.searchParams.get("state");
-    const expires=oauthStates.get(state);
-    oauthStates.delete(state);
-    if(!state || !expires || expires<Date.now()) return html(res,400,"<h2>OAuth-sessie verlopen</h2><p>Start opnieuw via /oauth/start.</p>");
+    if(!verifyOAuthState(state)) return html(res,400,"<h2>OAuth-sessie ongeldig of verlopen</h2><p>Start opnieuw via /oauth/start. Deze sessiecontrole werkt ook na een herstart van de API.</p>");
     if(url.searchParams.get("error")) return html(res,400,"<h2>Google-autorisatie niet voltooid</h2><p>"+escapeHtml(url.searchParams.get("error"))+"</p>");
     const code=url.searchParams.get("code");
     if(!code) return html(res,400,"<h2>Geen autorisatiecode ontvangen</h2>");
