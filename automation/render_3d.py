@@ -1,12 +1,12 @@
 import bpy, math, json, os, subprocess
 from mathutils import Vector
-W,H,FPS=360,640,8
+W,H,FPS=480,854,12
 os.makedirs("output/scenes",exist_ok=True)
 story=json.load(open("output/story.json",encoding="utf-8"))
 t=story.get("title","").lower()
 theme=next((k for words,k in [(("room","hotel"),"hotel"),(("message","voicemail"),"phone"),(("photograph","photo"),"photo"),(("train",),"train"),(("apartment",),"apartment"),(("minute","clock"),"clock")] if any(w in t for w in words)),"mystery")
 dur=float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1","output/voice.wav"],text=True))
-frames=max(48,math.ceil(dur/4*FPS))
+frames=max(60,math.ceil(dur/5*FPS))
 def material(n,c):
  m=bpy.data.materials.new(n);m.diffuse_color=(*c,1);return m
 navy=material("Midnight",(0.018,.027,.07)); wall=material("Wall",(.055,.075,.13)); floor=material("Floor",(.035,.045,.075)); violet=material("Violet",(.32,.22,.72)); skin=material("Skin",(.82,.58,.40)); hair=material("Hair",(.035,.025,.04)); shirt=material("Jacket",(.20,.25,.72)); pants=material("Trousers",(.055,.07,.13)); white=material("Eyes",(.95,.95,1)); black=material("Black",(.008,.01,.02)); amber=material("Warm light",(1,.62,.22))
@@ -63,7 +63,7 @@ def actor(x,y,coat=shirt):
  return root
 def camera(target=(0,0,1.4),loc=(3.6,-8,3.2)):
  bpy.ops.object.camera_add(location=loc);c=bpy.context.object;c.data.lens=48;s=bpy.context.scene
- shots=[(1,1.22,-.65,.30,43),(frames//3,1.02,.45,.08,52),(2*frames//3,.88,.72,.42,58),(frames,1.08,-.30,.16,48)]
+ shots=[(1,1.28,-.85,.38,42),(frames//3,1.02,.55,.12,52),(2*frames//3,.86,.82,.48,62),(frames,1.12,-.42,.22,48)]
  for f,fac,side,lift,lens in shots:
   c.location=(loc[0]*fac+side,loc[1]*fac,loc[2]+lift)
   c.rotation_euler=(Vector(target)-c.location).to_track_quat("-Z","Y").to_euler()
@@ -74,7 +74,7 @@ def setup():
  bpy.ops.object.select_all(action="SELECT");bpy.ops.object.delete(use_global=False)
  s=bpy.context.scene;s.render.engine="BLENDER_WORKBENCH";s.render.resolution_x=W;s.render.resolution_y=H;s.render.resolution_percentage=100;s.render.fps=FPS;s.frame_start=1;s.frame_end=frames
  s.render.image_settings.file_format="PNG";s.render.image_settings.color_mode="RGB"
- s.display.shading.light="STUDIO";s.display.shading.studiolight_rotate_z=0.45;s.display.shading.color_type="MATERIAL";s.display.shading.show_shadows=True;s.display.shading.show_cavity=True;s.view_settings.view_transform="Standard"
+ s.display.shading.light="STUDIO";s.display.shading.studiolight_rotate_z=0.45;s.display.shading.color_type="MATERIAL";s.display.shading.show_shadows=True;s.display.shading.show_cavity=True;s.display.shading.cavity_type='BOTH';s.display.shading.curvature_ridge_factor=1.35;s.display.shading.curvature_valley_factor=1.1;s.display.shading.shadow_intensity=0.7;s.view_settings.view_transform="Standard"
  s.world.color=(.015,.018,.04);cube("Floor",(0,0,-.18),(14,14,.3),floor)
  cube("Back wall",(0,2.7,2.3),(9,.3,5),wall);cube("Left wall",(-4.5,0,2.3),(.3,5,5),navy);cube("Right wall",(4.5,0,2.3),(.3,5,5),navy)
  cube("Door frame",(0,2.48,1.35),(1.6,.12,2.7),violet);cube("Dark doorway",(0,2.38,1.35),(1.3,.08,2.4),navy)
@@ -85,7 +85,7 @@ def build(i):
   cube("Suitcase",(-1,.1,.45),(.7,.4,.8),pants);cube("Handle",(-1,.1,.9),(.3,.08,.08),amber)
   if i>1:cube("Guest book",(.8,-.4,.1),(.65,.48,.1),violet)
   actor(-.8,-1.0); 
-  if i==3:actor(.8,.5,hair)
+  if i>=2:actor(.8,.5,hair)
  elif theme=="phone":
   cube("Phone",(0,-.65,1.05),(.48,.12,.85),black);cube("Glowing screen",(0,-.73,1.05),(.4,.02,.7),violet)
   if i>=2:
@@ -112,7 +112,7 @@ def build(i):
  subprocess.run(["ffmpeg","-y","-hide_banner","-loglevel","error","-framerate",str(FPS),"-i",folder+"/frame_%04d.png","-c:v","libx264","-pix_fmt","yuv420p","-r",str(FPS),mp4],check=True)
  bpy.ops.object.select_all(action="SELECT");bpy.ops.object.delete(use_global=False);bpy.context.scene.camera=None
  return mp4
-clips=[build(i) for i in range(4)]
+clips=[build(i) for i in range(5)]
 with open("output/scenes/list.txt","w") as f:
  for c in clips:f.write("file '"+os.path.basename(c)+"'\n")
 subprocess.run(["ffmpeg","-y","-hide_banner","-loglevel","error","-f","concat","-safe","0","-i","output/scenes/list.txt","-c","copy","output/animated-background.mp4"],check=True)
