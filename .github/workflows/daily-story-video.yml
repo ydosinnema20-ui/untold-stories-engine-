@@ -48,7 +48,7 @@ concurrency:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -58,9 +58,10 @@ jobs:
           path: |
             .venv
             output/voices
-            vendor/claude-animation-skills/kit/node_modules
+            vendor/claude-animation-skills
             ~/.cache/ms-playwright
-          key: ${{ runner.os }}-story-tools-v4-${{ hashFiles('vendor/claude-animation-skills/kit/package-lock.json') }}
+            ~/.npm
+          key: ${{ runner.os }}-story-tools-v5-${{ hashFiles('automation/roblox_story_build.py') }}
       - name: Install free video and neural voice tools
         run: |
           sudo apt-get update
@@ -72,9 +73,16 @@ jobs:
             .venv/bin/pip install piper-tts pillow numpy
           fi
           mkdir -p output/voices vendor
-          git clone https://github.com/artemnovitckii/claude-animation-skills.git vendor/claude-animation-skills
-          git -C vendor/claude-animation-skills checkout e225238a715e5533c0c8f1579eb159a2b849760a
-          bash vendor/claude-animation-skills/kit/setup.sh
+          if [ ! -f vendor/claude-animation-skills/kit/anim.py ]; then
+            git clone https://github.com/artemnovitckii/claude-animation-skills.git vendor/claude-animation-skills
+            git -C vendor/claude-animation-skills checkout e225238a715e5533c0c8f1579eb159a2b849760a
+          fi
+          KIT=vendor/claude-animation-skills/kit
+          if [ ! -s "$KIT/node_modules/three/build/three.module.js" ] || [ ! -s "$KIT/vendor/gsap.min.js" ] || [ ! -d "$HOME/.cache/ms-playwright" ]; then
+            bash "$KIT/setup.sh"
+          else
+            echo "Reusing cached Three.js, GSAP and Playwright installation"
+          fi
           if [ ! -s output/voices/en_US-lessac-medium.onnx ]; then
             curl -L --fail --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx?download=true" -o output/voices/en_US-lessac-medium.onnx
           fi
