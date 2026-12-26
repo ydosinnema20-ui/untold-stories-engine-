@@ -220,7 +220,7 @@ def make_frame(t):
             s.box(1,.4,7.8,1.6,2.6,.35,(105,65,205),True)
             s.box(1,2.9+.2*math.sin(t*3),7.6,.9,.12,.12,(255,170,70),True)
     else:
-        avatar(s,-.8+.7*e,z-.2+.8*e,yaw=PI*(1-.5*e),walk=(t-bounds[4])*6,t=t,arm=.95,head=-.55*e,scared=True)
+        avatar(s,-.8+.7*e,z-.2+.8*e,yaw=PI*(1-e),walk=(t-bounds[4])*6,t=t,arm=.95,head=-.55*e,scared=True)
         s.box(1.55,.1,8.5,1.15,2.8,.16,(255,165,65),True)
         if any(k in prompt for k in ("girl","woman","stranger","person","figure","shadow")):avatar(s,1,7.2,girl=True,t=t+1,light=.9)
     for j in range(9):
