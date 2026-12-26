@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'automation/render_3d.py'
+      - 'automation/noah_video.py'
       - 'automation/generate.mjs'
       - '.github/workflows/daily-story-video.yml'
   workflow_dispatch:
@@ -55,16 +56,14 @@ jobs:
           path: |
             .venv
             output/voices
-          key: ${{ runner.os }}-story-tools-v2-${{ hashFiles('**/requirements*.txt') }}
+          key: \${{ runner.os }}-story-tools-v3-\${{ hashFiles('**/requirements*.txt') }}
       - name: Install free video and neural voice tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu-core python3-venv curl blender libegl1 libgl1 libx11-6 libxext6
-          if [ ! -x .venv/bin/piper ]; then
-            python3 -m venv .venv
-            .venv/bin/pip install --upgrade pip
-            .venv/bin/pip install piper-tts pillow
-          fi
+          sudo apt-get install -y ffmpeg fonts-dejavu-core python3-venv curl
+          python3 -m venv .venv
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip install piper-tts pillow numpy
           mkdir -p output/voices
           if [ ! -s output/voices/en_US-lessac-medium.onnx ]; then
             curl -L --fail --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx?download=true" -o output/voices/en_US-lessac-medium.onnx
@@ -72,32 +71,39 @@ jobs:
           if [ ! -s output/voices/en_US-lessac-medium.onnx.json ]; then
             curl -L --fail --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json?download=true" -o output/voices/en_US-lessac-medium.onnx.json
           fi
-      - name: Generate story, narration and captions
+      - name: Generate original story, narration and timed captions
         env:
-          STORY_TITLE: ${{ inputs.title }}
-          STORY_PREMISE: ${{ inputs.premise }}
-          STORY_GENRE: ${{ inputs.genre }}
+          STORY_TITLE: \${{ inputs.title }}
+          STORY_PREMISE: \${{ inputs.premise }}
+          STORY_GENRE: \${{ inputs.genre }}
         run: node automation/generate.mjs
-      - name: Validate story and scene generator scripts
+      - name: Validate story and animation scripts
         run: |
           node --check automation/generate.mjs
-          python3 -m py_compile automation/render_3d.py
-      - name: Create natural neural voice-over
+          .venv/bin/python -m py_compile automation/noah_video.py
+      - name: Create English neural voice-over
         run: .venv/bin/piper --model output/voices/en_US-lessac-medium.onnx --config output/voices/en_US-lessac-medium.onnx.json --output_file output/voice.wav < output/narration.txt
-      - name: Render 3D block-character scenes with Blender
+      - name: Render animated scenes with jointed characters
         run: |
-          blender --background --python automation/render_3d.py
+          .venv/bin/python automation/noah_video.py \
+            --story output/story.json \
+            --audio output/voice.wav \
+            --res 540 \
+            --fps 12 \
+            --crf 18 \
+            --preset veryfast \
+            --out output/animated-background.mp4
           test -s output/animated-background.mp4
-      - name: Render final vertical video
+      - name: Render final 1080x1920 vertical video at 30 FPS
         run: |
           DURATION=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 output/voice.wav)
           ffmpeg -y -i output/animated-background.mp4 -i output/voice.wav \
-            -vf "scale=480:854:flags=lanczos,minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='UNTOLD STORIES':fontcolor=white:fontsize=48:x=(w-text_w)/2:y=90:shadowcolor=black:shadowx=2:shadowy=2,drawbox=x=70:y=180:w=940:h=4:color=#a78bfa@0.9:t=fill,subtitles=output/captions.srt:force_style='FontName=DejaVu Sans,FontSize=22,PrimaryColour=&H00FFFFFF,OutlineColour=&H80000000,BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV=300'" \
-            -t "$DURATION" -c:v libx264 -preset veryfast -pix_fmt yuv420p -r 30 -c:a aac -b:a 160k -shortest -movflags +faststart output/untold-stories.mp4
+            -vf "scale=1080:1920:flags=lanczos,minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='UNTOLD STORIES':fontcolor=white:fontsize=54:x=(w-text_w)/2:y=115:shadowcolor=black:shadowx=2:shadowy=2,drawbox=x=80:y=205:w=920:h=4:color=#a78bfa@0.9:t=fill,subtitles=output/captions.srt:force_style='FontName=DejaVu Sans,FontSize=36,PrimaryColour=&H00FFFFFF,OutlineColour=&H80000000,BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV=360'" \
+            -t "$DURATION" -c:v libx264 -preset slow -crf 16 -pix_fmt yuv420p -r 30 -c:a aac -b:a 192k -shortest -movflags +faststart output/untold-stories.mp4
       - name: Upload video publicly to UNTOLD STORIES on YouTube
-        if: ${{ github.event_name == 'schedule' && inputs.sample != true }}
+        if: \${{ github.event_name == 'schedule' && inputs.sample != true }}
         env:
-          YOUTUBE_UPLOAD_SECRET: ${{ secrets.YOUTUBE_UPLOAD_SECRET }}
+          YOUTUBE_UPLOAD_SECRET: \${{ secrets.YOUTUBE_UPLOAD_SECRET }}
         run: |
           test -n "$YOUTUBE_UPLOAD_SECRET" || { echo "Missing GitHub Actions secret: YOUTUBE_UPLOAD_SECRET"; exit 1; }
           curl --silent --show-error --fail-with-body \
@@ -109,6 +115,6 @@ jobs:
       - name: Upload finished video and source files
         uses: actions/upload-artifact@v4
         with:
-          name: untold-stories-${{ github.run_number }}
+          name: untold-stories-\${{ github.run_number }}
           path: output/
           retention-days: 7
