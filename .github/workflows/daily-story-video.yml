@@ -61,9 +61,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-dejavu-core python3-venv curl
-          python3 -m venv .venv
-          .venv/bin/pip install --upgrade pip
-          .venv/bin/pip install piper-tts pillow numpy
+          if [ ! -x .venv/bin/piper ] || ! .venv/bin/python -c "import numpy, PIL"; then
+            rm -rf .venv
+            python3 -m venv .venv
+            .venv/bin/pip install --upgrade pip
+            .venv/bin/pip install piper-tts pillow numpy
+          fi
           mkdir -p output/voices
           if [ ! -s output/voices/en_US-lessac-medium.onnx ]; then
             curl -L --fail --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx?download=true" -o output/voices/en_US-lessac-medium.onnx
@@ -89,7 +92,7 @@ jobs:
             --story output/story.json \
             --audio output/voice.wav \
             --res 540 \
-            --fps 12 \
+            --fps 30 \
             --crf 18 \
             --preset veryfast \
             --out output/animated-background.mp4
@@ -98,8 +101,8 @@ jobs:
         run: |
           DURATION=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 output/voice.wav)
           ffmpeg -y -i output/animated-background.mp4 -i output/voice.wav \
-            -vf "scale=1080:1920:flags=lanczos,minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='UNTOLD STORIES':fontcolor=white:fontsize=54:x=(w-text_w)/2:y=115:shadowcolor=black:shadowx=2:shadowy=2,drawbox=x=80:y=205:w=920:h=4:color=#a78bfa@0.9:t=fill,subtitles=output/captions.srt:force_style='FontName=DejaVu Sans,FontSize=36,PrimaryColour=&H00FFFFFF,OutlineColour=&H80000000,BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV=360'" \
-            -t "$DURATION" -c:v libx264 -preset slow -crf 16 -pix_fmt yuv420p -r 30 -c:a aac -b:a 192k -shortest -movflags +faststart output/untold-stories.mp4
+            -vf "scale=1080:1920:flags=lanczos,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='UNTOLD STORIES':fontcolor=white:fontsize=54:x=(w-text_w)/2:y=115:shadowcolor=black:shadowx=2:shadowy=2,drawbox=x=80:y=205:w=920:h=4:color=#a78bfa@0.9:t=fill,subtitles=output/captions.srt:force_style='FontName=DejaVu Sans,FontSize=36,PrimaryColour=&H00FFFFFF,OutlineColour=&H80000000,BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV=360'" \
+            -t "$DURATION" -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p -r 30 -c:a aac -b:a 192k -shortest -movflags +faststart output/untold-stories.mp4
       - name: Upload video publicly to UNTOLD STORIES on YouTube
         if: ${{ github.event_name == 'schedule' && inputs.sample != true }}
         env:
