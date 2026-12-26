@@ -91,7 +91,7 @@ jobs:
           .venv/bin/python automation/noah_video.py \
             --story output/story.json \
             --audio output/voice.wav \
-            --res 540 \
+            --res 1080 \
             --fps 30 \
             --crf 18 \
             --preset veryfast \
