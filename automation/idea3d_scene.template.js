@@ -4,7 +4,9 @@ import { Assets } from './assets.js';
 import { buildCity } from './city.js';
 const STORY = __STORY_JSON__;
 const TXT = (x) => String(x || '').toLowerCase();
-const DUR = 55;
+const DUR = __DURATION__;
+const T = DUR / 55;
+const at = (v) => v * T;
 export default {
   title: STORY.title || 'UNTOLD STORIES',
   config: { mood: 'night', duration: DUR, fog: [45, 150], camera: { radius: 25, height: 10, target: [0,2,0] } },
@@ -71,22 +73,22 @@ export default {
     const groundZ = outside ? focusPoint[2]+3 : 3;
     cine.place(hero,[-5,0,groundZ],90);
     cine.place(second,[5,0,groundZ-4],-90);
-    cine.path(hero,[[-5,0,groundZ],[-2,0,groundZ-2],[0,0,groundZ-5],[2,0,groundZ-8]],{t:1,dur:13,anim:'walk'});
-    cine.act(hero,'startle',{t:14,dur:2});
-    cine.turn(hero,second,{t:15,dur:.6});
-    cine.path(second,[[5,0,groundZ-4],[3,0,groundZ-6],[1,0,groundZ-7]],{t:17,dur:8,anim:'walk'});
-    cine.act(hero,'reach',{t:27,dur:2});
-    cine.act(second,'oops',{t:29,dur:2});
-    cine.path(hero,[[2,0,groundZ-8],[5,0,groundZ-12],[7,0,groundZ-15]],{t:33,dur:9,anim:'run'});
-    cine.act(second,'startle',{t:34,dur:2});
-    cine.act(second,'wave',{t:45,dur:3});
+    cine.path(hero,[[-5,0,groundZ],[-2,0,groundZ-2],[0,0,groundZ-5],[2,0,groundZ-8]],{t:at(1),dur:at(13),anim:'walk'});
+    cine.act(hero,'startle',{t:at(14),dur:at(2});
+    cine.turn(hero,second,{t:at(15),dur:at(.6});
+    cine.path(second,[[5,0,groundZ-4],[3,0,groundZ-6],[1,0,groundZ-7]],{t:at(17),dur:at(8,anim:'walk'});
+    cine.act(hero,'reach',{t:at(27),dur:at(2});
+    cine.act(second,'oops',{t:at(29),dur:at(2});
+    cine.path(hero,[[2,0,groundZ-8],[5,0,groundZ-12],[7,0,groundZ-15]],{t:at(33),dur:at(9,anim:'run'});
+    cine.act(second,'startle',{t:at(34),dur:at(2});
+    cine.act(second,'wave',{t:at(45),dur:at(3});
     const clue = await assets.model('kenney-car-kit/box',{size:1.1});
     const prop = cine.prop('story-clue',clue,{size:1});
-    cine.keys(prop,[{t:0,pos:[0,.2,groundZ-5],scale:.01},{t:18,pos:[0,.2,groundZ-5],scale:.01},{t:22,pos:[0,.2,groundZ-5],scale:1},{t:28,pos:[1,1.5,groundZ-6],scale:1,rot:[0,220,0]},{t:34,pos:[3,.2,groundZ-9],scale:1}]);
-    cine.shot({t:0,dur:8,type:'move',why:'Establish the exact story location and reveal the lead entering it',from:{focus:focusPoint,dist:45,azimuth:130,angle:0,elev:20},to:{focus:[hero,second],size:'wide',angle:'threequarter',elev:9}});
-    cine.shot({t:8,dur:9,type:'track',focus:hero,size:'full',angle:'side',lead:.5,elev:5,smooth:.5,why:'Track the lead through the location as the mystery begins'});
-    cine.shot({t:17,dur:10,type:'move',why:'Push toward the story clue as it becomes visible',from:{focus:hero,size:'medium',angle:'front',elev:5},to:{focus:prop,size:'close',angle:'threequarter',elev:3}});
-    cine.shot({t:27,dur:10,type:'move',why:'Reveal the witness reacting to the discovery',from:{focus:[hero,second],size:'wide',angle:'threequarter',elev:7},to:{focus:second,size:'full',angle:'front',elev:4}});
-    cine.shot({t:37,dur:18,type:'move',why:'Pull out to show the characters and the full story environment together',from:{focus:[hero,second],size:'medium',angle:'threequarter',elev:5},to:{focus:[hero,second],size:'wide',angle:'threequarter',elev:15}});
+    cine.keys(prop,[{t:at(0),pos:[0,.2,groundZ-5],scale:.01},{t:at(18),pos:[0,.2,groundZ-5],scale:.01},{t:at(22),pos:[0,.2,groundZ-5],scale:1},{t:at(28),pos:[1,1.5,groundZ-6],scale:1,rot:[0,220,0]},{t:at(34),pos:[3,.2,groundZ-9],scale:1}]);
+    cine.shot({t:at(0),dur:at(8,type:'move',why:'Establish the exact story location and reveal the lead entering it',from:{focus:focusPoint,dist:45,azimuth:130,angle:0,elev:20},to:{focus:[hero,second],size:'wide',angle:'threequarter',elev:9}});
+    cine.shot({t:at(8),dur:at(9,type:'track',focus:hero,size:'full',angle:'side',lead:.5,elev:5,smooth:.5,why:'Track the lead through the location as the mystery begins'});
+    cine.shot({t:at(17),dur:at(10,type:'move',why:'Push toward the story clue as it becomes visible',from:{focus:hero,size:'medium',angle:'front',elev:5},to:{focus:prop,size:'close',angle:'threequarter',elev:3}});
+    cine.shot({t:at(27),dur:at(10,type:'move',why:'Reveal the witness reacting to the discovery',from:{focus:[hero,second],size:'wide',angle:'threequarter',elev:7},to:{focus:second,size:'full',angle:'front',elev:4}});
+    cine.shot({t:at(37),dur:at(18,type:'move',why:'Pull out to show the characters and the full story environment together',from:{focus:[hero,second],size:'medium',angle:'threequarter',elev:5},to:{focus:[hero,second],size:'wide',angle:'threequarter',elev:15}});
   }
 };
