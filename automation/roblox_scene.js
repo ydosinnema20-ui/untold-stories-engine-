@@ -73,7 +73,7 @@ function makeEnvironment(i){
     } else if(/lighthouse/.test(place)){
       for(let y=2;y<12;y+=3) box(holder,5,.25,5,"#e6d5bd",0,y,-18);
       box(holder,4,3,4,"#e6d5bd",0,12,-18);
-      add(holder,new THREE.PointLight("#ffe7a0",24,18),null,0,11,-18);
+      const beacon=new THREE.PointLight("#ffe7a0",24,18); beacon.position.set(0,11,-18); holder.add(beacon);
     } else if(/archive|museum|library/.test(place)){
       PROPS.shelf(holder,-6,-17,0,6); PROPS.shelf(holder,6,-17,0,6);
       PROPS.poster(holder,0,7,-22,0,(c)=>{c.fillStyle="#f4e7ca";c.fillRect(0,0,256,320);c.fillStyle="#6a4934";c.font="bold 34px sans-serif";c.fillText("ARCHIVE",28,160);});
