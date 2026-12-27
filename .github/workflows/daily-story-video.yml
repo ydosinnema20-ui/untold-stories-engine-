@@ -64,7 +64,7 @@ jobs:
             output/idea3d
             ~/.cache/ms-playwright
             ~/.npm
-          key: ${{ runner.os }}-story-tools-v5-${{ hashFiles('automation/roblox_story_build.py') }}
+          key: ${{ runner.os }}-story-tools-v5-${{ hashFiles('automation/idea3d_story_build.py','automation/idea3d_scene.template.js') }}
       - name: Install free video and neural voice tools
         run: |
           sudo apt-get update
@@ -79,12 +79,6 @@ jobs:
           if [ ! -f vendor/idea-to-3d/skills/idea-to-3d/scripts/cine-qa.mjs ]; then
             git clone --depth 1 https://github.com/jackywest/idea-to-3d.git vendor/idea-to-3d
             git -C vendor/idea-to-3d checkout 9bb6749610223cd0ffc009abee38fc3bc62f3716
-          fi
-          KIT=vendor/claude-animation-skills/kit
-          if [ ! -s "$KIT/node_modules/three/build/three.module.js" ] || [ ! -s "$KIT/vendor/gsap.min.js" ] || [ ! -d "$HOME/.cache/ms-playwright" ]; then
-            bash "$KIT/setup.sh"
-          else
-            echo "Reusing cached Three.js, GSAP and Playwright installation"
           fi
           if [ ! -s output/voices/en_US-lessac-medium.onnx ]; then
             curl -L --fail --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx?download=true" -o output/voices/en_US-lessac-medium.onnx
