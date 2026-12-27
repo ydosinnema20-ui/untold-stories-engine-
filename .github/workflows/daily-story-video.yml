@@ -7,6 +7,8 @@ on:
       - 'automation/noah_video.py'
       - 'automation/roblox_story_build.py'
       - 'automation/roblox_scene.js'
+      - 'automation/idea3d_scene.template.js'
+      - 'automation/idea3d_story_build.py'
       - 'automation/generate.mjs'
       - '.github/workflows/daily-story-video.yml'
   workflow_dispatch:
@@ -59,6 +61,8 @@ jobs:
             .venv
             output/voices
             vendor/claude-animation-skills
+            vendor/idea-to-3d
+            output/idea3d
             ~/.cache/ms-playwright
             ~/.npm
           key: ${{ runner.os }}-story-tools-v5-${{ hashFiles('automation/roblox_story_build.py') }}
@@ -76,6 +80,10 @@ jobs:
           if [ ! -f vendor/claude-animation-skills/kit/anim.py ]; then
             git clone https://github.com/artemnovitckii/claude-animation-skills.git vendor/claude-animation-skills
             git -C vendor/claude-animation-skills checkout e225238a715e5533c0c8f1579eb159a2b849760a
+          fi
+          if [ ! -f vendor/idea-to-3d/skills/idea-to-3d/scripts/cine-qa.mjs ]; then
+            git clone --depth 1 https://github.com/jackywest/idea-to-3d.git vendor/idea-to-3d
+            git -C vendor/idea-to-3d checkout 9bb6749610223cd0ffc009abee38fc3bc62f3716
           fi
           KIT=vendor/claude-animation-skills/kit
           if [ ! -s "$KIT/node_modules/three/build/three.module.js" ] || [ ! -s "$KIT/vendor/gsap.min.js" ] || [ ! -d "$HOME/.cache/ms-playwright" ]; then
@@ -98,12 +106,13 @@ jobs:
       - name: Validate story and animation scripts
         run: |
           node --check automation/generate.mjs
-          .venv/bin/python -m py_compile automation/roblox_story_build.py vendor/claude-animation-skills/kit/anim.py
+          .venv/bin/python -m py_compile automation/roblox_story_build.py automation/idea3d_story_build.py vendor/claude-animation-skills/kit/anim.py
+          node --check automation/idea3d_scene.template.js
       - name: Create English neural voice-over
         run: .venv/bin/piper --model output/voices/en_US-lessac-medium.onnx --config output/voices/en_US-lessac-medium.onnx.json --output_file output/voice.wav < output/narration.txt
       - name: Render original Roblox-style 3D scenes at 1080x1920 and 30 FPS
         run: |
-          .venv/bin/python automation/roblox_story_build.py output/story.json output/voice.wav
+          .venv/bin/python automation/idea3d_story_build.py output/story.json
           test -s output/animated-background.mp4
       - name: Render final 1080x1920 vertical video at 30 FPS
         run: |
