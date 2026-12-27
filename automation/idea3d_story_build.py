@@ -10,7 +10,8 @@ if not (ENGINE/'skills/idea-to-3d/scripts/scaffold.mjs').exists():
     raise SystemExit('idea-to-3d engine checkout is missing')
 if PROJECT.exists(): shutil.rmtree(PROJECT)
 scene=(ROOT/'automation/idea3d_scene.template.js').read_text(encoding='utf-8')
-scene=scene.replace('__STORY_JSON__',json.dumps(story,ensure_ascii=False))
+duration=float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','default=noprint_wrappers=1:nokey=1','output/voice.wav'],text=True).strip())
+scene=scene.replace('__STORY_JSON__',json.dumps(story,ensure_ascii=False)).replace('__DURATION__',str(max(55.0,duration)))
 scene_path=ROOT/'output/idea3d-scene.js'
 scene_path.write_text(scene,encoding='utf-8')
 subprocess.run(['node',str(ENGINE/'skills/idea-to-3d/scripts/scaffold.mjs'),str(PROJECT),'--scene',str(scene_path)],check=True)
