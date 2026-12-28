@@ -103,7 +103,7 @@ def replace_voice_once(old, new, label):
     voice = voice.replace(old, new, 1)
 replace_voice_once(
     'const { KokoroTTS } = useQwen?{}:await fromProject("kokoro-js");',
-    'const externalVoiceSample = process.env.BLOCKRIG_VOICE_SAMPLE || null;\\nconst { KokoroTTS } = useQwen || externalVoiceSample ? {} : await fromProject("kokoro-js");',
+    'const externalVoiceSample = process.env.BLOCKRIG_VOICE_SAMPLE || null;\nconst { KokoroTTS } = useQwen || externalVoiceSample ? {} : await fromProject("kokoro-js");',
     "external reference voice import",
 )
 replace_voice_once(
