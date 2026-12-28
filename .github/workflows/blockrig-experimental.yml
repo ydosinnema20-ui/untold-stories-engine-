@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - '.github/workflows/blockrig-experimental.yml'
+      - 'automation/blockrig_story_build.py'
   workflow_dispatch:
     inputs:
       genre:
