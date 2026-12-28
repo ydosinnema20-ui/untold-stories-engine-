@@ -64,7 +64,7 @@ package_json["allowScripts"] = {
     "sharp": True,
     "protobufjs": True,
 }
-package_path.write_text(json.dumps(package_json, indent=2) + "\\n", encoding="utf-8")
+package_path.write_text(json.dumps(package_json, indent=2) + "\n", encoding="utf-8")
 
 # Replace fragile Poly Pizza fetches with local-project Kenney CC0 GLBs.
 manifest_path = project / "assets" / "manifest.json"
