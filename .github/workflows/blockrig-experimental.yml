@@ -1,10 +1,12 @@
-name: BlockRig experimental render
+name: BlockRig cinematic render
 
 on:
   push:
     paths:
       - '.github/workflows/blockrig-experimental.yml'
       - 'automation/blockrig_story_build.py'
+      - 'automation/prepare_blockrig.py'
+      - 'automation/blockrig_story_environments.ts'
   workflow_dispatch:
     inputs:
       genre:
@@ -19,7 +21,7 @@ on:
           - Unexplained event
           - Plot twist
       title:
-        description: Optional title
+        description: Optional story title
         required: false
         type: string
       premise:
@@ -35,7 +37,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  preview:
+  render:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
@@ -52,11 +54,11 @@ jobs:
           sudo apt-get install -y ffmpeg git python3-venv
       - name: Generate a fresh story
         env:
-          STORY_TITLE: ${{ inputs.title }}
-          STORY_PREMISE: ${{ inputs.premise }}
-          STORY_GENRE: ${{ inputs.genre }}
-          GITHUB_RUN_ID: ${{ github.run_id }}
-          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+          STORY_TITLE: \${{ inputs.title }}
+          STORY_PREMISE: \${{ inputs.premise }}
+          STORY_GENRE: \${{ inputs.genre }}
+          GITHUB_RUN_ID: \${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: \${{ github.run_attempt }}
         run: node automation/generate.mjs
       - name: Fetch pinned BlockRig source
         run: |
@@ -65,32 +67,67 @@ jobs:
       - name: Create a project from the pinned BlockRig template
         working-directory: vendor/blockrig
         run: node src/cli/new-video.mjs episodes/untold-stories "UNTOLD STORIES"
-      - name: Adapt the generated story into BlockRig shots
+      - name: Adapt the story into five cinematic shots
         env:
           BLOCKRIG_PROJECT: vendor/blockrig/episodes/untold-stories
         run: python automation/blockrig_story_build.py output/story.json
+      - name: Build story-specific 3D environments and safe CC0 assets
+        run: python automation/prepare_blockrig.py output/story.json vendor/blockrig/episodes/untold-stories
       - name: Install BlockRig engine dependencies
         working-directory: vendor/blockrig
         run: npm install --no-audit --no-fund --ignore-scripts
-      - name: Compile story and prepare assets
+      - name: Compile story and download CC0 assets
         working-directory: vendor/blockrig/episodes/untold-stories
         run: |
           npm install --no-audit --no-fund
           npm run docs
           npm run assets
-      - name: Render cinematic preview and quality checks
+      - name: Render the complete cinematic video
         working-directory: vendor/blockrig/episodes/untold-stories
         env:
           CONCURRENCY: "2"
-        run: npm run cinematic -- --preview --quality draft
-      - name: Upload preview and diagnostics
+        run: npm run cinematic -- --quality high --no-roblox
+      - name: Validate final MP4
+        working-directory: vendor/blockrig/episodes/untold-stories
+        run: |
+          python - <<'PY'
+          import glob, json, os, subprocess
+          from fractions import Fraction
+          files = sorted(glob.glob("out/*-hq-directed.mp4"))
+          if not files:
+              raise SystemExit("No final HQ MP4 was produced")
+          movie = files[-1]
+          if os.path.getsize(movie) < 1_000_000:
+              raise SystemExit("Final MP4 is unexpectedly small")
+          data = json.loads(subprocess.check_output([
+              "ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", movie
+          ], text=True))
+          video = next((s for s in data["streams"] if s.get("codec_type") == "video"), None)
+          if not video:
+              raise SystemExit("MP4 has no video stream")
+          fps = float(Fraction(video.get("avg_frame_rate", "0/1")))
+          duration = float(data["format"].get("duration", 0))
+          if (video.get("width"), video.get("height")) != (1080, 1920):
+              raise SystemExit(f"Wrong resolution: {video.get('width')}x{video.get('height')}")
+          if abs(fps - 30) > 0.01:
+              raise SystemExit(f"Wrong frame rate: {fps}")
+          if duration < 25:
+              raise SystemExit(f"Video too short: {duration:.1f}s")
+          with open("out/final-video-metadata.json", "w") as f:
+              json.dump({"file": movie, "width": video["width"], "height": video["height"],
+                         "fps": fps, "duration_seconds": duration,
+                         "size_bytes": os.path.getsize(movie)}, f, indent=2)
+          print(f"VALIDATED {movie}: 1080x1920, {fps:.0f} FPS, {duration:.1f}s")
+          PY
+      - name: Upload final video and diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: blockrig-preview-${{ github.run_number }}
+          name: untold-stories-blockrig-\${{ github.run_number }}
           path: |
             vendor/blockrig/episodes/untold-stories/out/
             vendor/blockrig/episodes/untold-stories/docs/
+            vendor/blockrig/episodes/untold-stories/assets/credits.json
             output/story.json
           if-no-files-found: warn
           retention-days: 7
