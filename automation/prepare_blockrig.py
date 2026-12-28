@@ -92,6 +92,54 @@ performance = performance_path.read_text(encoding="utf-8")
 performance = performance.replace(' world.lib.pose(world.dog, "Walk", local);', ' // Kenney CC0 dog is a static mesh; position is animated by the shot path.')
 performance_path.write_text(performance, encoding="utf-8")
 
+# Use a small Piper-generated reference sample for Chatterbox instead of loading Kokoro's
+# worker-based phonemizer at render time. Chatterbox still creates and scores the final speech.
+voice_path = project / "src" / "cli" / "voice-js" / "make_voice.mjs"
+voice = voice_path.read_text(encoding="utf-8")
+def replace_voice_once(old, new, label):
+    global voice
+    if old not in voice:
+        raise SystemExit("BlockRig voice template changed; cannot safely patch " + label)
+    voice = voice.replace(old, new, 1)
+replace_voice_once(
+    'const { KokoroTTS } = useQwen?{}:await fromProject("kokoro-js");',
+    'const externalVoiceSample = process.env.BLOCKRIG_VOICE_SAMPLE || null;\\nconst { KokoroTTS } = useQwen || externalVoiceSample ? {} : await fromProject("kokoro-js");',
+    "external reference voice import",
+)
+replace_voice_once(
+    'const kokoro = useQwen?null:await KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", { dtype: "fp32", device: "cpu" });',
+    'const kokoro = useQwen || externalVoiceSample ? null : await KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", { dtype: "fp32", device: "cpu" });',
+    "skip Kokoro model when external reference exists",
+)
+old_use_voice = `async function useVoice(who) {
+  if(useQwen||refs.has(who))return;
+  const v = who === "narrator" ? { voice: cfg.voice, pitch: cfg.pitch } : VOICES[who];
+  const k = await kokoro.generate(cfg.prompt, { voice: v.voice, speed: 0.95 });
+  fs.writeFileSync(`${tmp}/k.wav`, Buffer.from(k.toWav()));
+  const file=useFish?path.join(tmp,"ref-"+refs.size+".wav"):path.join(tmp,"prompt.wav");
+  ff(`${tmp}/k.wav`, file, Math.abs(v.pitch - 1) > 1e-3 ? `rubberband=pitch=${v.pitch}:formant=shifted` : "anull", useFish?24000:chatter.SR);
+  if(useFish)refs.set(who,file);
+  else await cb.setVoice(readPcm(file,chatter.SR));
+}`;
+new_use_voice = `async function useVoice(who) {
+  if(useQwen||refs.has(who))return;
+  const v = who === "narrator" ? { voice: cfg.voice, pitch: cfg.pitch } : VOICES[who];
+  const file=useFish?path.join(tmp,"ref-"+refs.size+".wav"):path.join(tmp,"prompt.wav");
+  const filter = Math.abs((v.pitch ?? 1) - 1) > 1e-3 ? `rubberband=pitch=${v.pitch}:formant=shifted` : "anull";
+  if (externalVoiceSample) {
+    if (!fs.existsSync(externalVoiceSample)) throw new Error("BLOCKRIG_VOICE_SAMPLE not found: " + externalVoiceSample);
+    ff(externalVoiceSample, file, filter, useFish?24000:chatter.SR);
+  } else {
+    const k = await kokoro.generate(cfg.prompt, { voice: v.voice, speed: 0.95 });
+    fs.writeFileSync(`${tmp}/k.wav`, Buffer.from(k.toWav()));
+    ff(`${tmp}/k.wav`, file, filter, useFish?24000:chatter.SR);
+  }
+  if(useFish)refs.set(who,file);
+  else await cb.setVoice(readPcm(file,chatter.SR));
+}`;
+replace_voice_once(old_use_voice, new_use_voice, "external reference voice sample")
+voice_path.write_text(voice, encoding="utf-8")
+
 # Install the shared story-set builder and the generated per-shot scene manifest.
 source_builder = Path(__file__).with_name("blockrig_story_environments.ts")
 target_builder = project / "src" / "world" / "storyEnvironments.ts"
