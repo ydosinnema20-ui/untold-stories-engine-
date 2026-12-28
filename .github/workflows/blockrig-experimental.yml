@@ -92,7 +92,7 @@ jobs:
           mkdir -p assets/audio
           curl -fsSL https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium/en_US-amy-medium.onnx -o assets/audio/en_US-amy-medium.onnx
           curl -fsSL https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium/en_US-amy-medium.onnx.json -o assets/audio/en_US-amy-medium.onnx.json
-          printf '%s\\n' "In this world, every secret leaves a trace. Tonight, the last shift will reveal what nobody was meant to see." | .piper-venv/bin/piper --model assets/audio/en_US-amy-medium.onnx --output_file assets/audio/voice-reference.wav
+          printf '%s\n' "In this world, every secret leaves a trace. Tonight, the last shift will reveal what nobody was meant to see." | .piper-venv/bin/piper --model assets/audio/en_US-amy-medium.onnx --output_file assets/audio/voice-reference.wav
           test -s assets/audio/voice-reference.wav
       - name: Generate and cache Chatterbox narration
         working-directory: vendor/blockrig/episodes/untold-stories
