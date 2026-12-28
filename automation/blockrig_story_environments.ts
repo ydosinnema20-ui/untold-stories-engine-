@@ -98,7 +98,7 @@ function buildSet(root: THREE.Group, lib: any, origin: THREE.Vector3, spec: Stor
   const indoor = spec.indoor;
   const floorColor: Record<string, string> = {
     aquarium: "#123e55", forest: "#526c3c", laboratory: "#303b4b", hospital: "#9db4b7",
-    archive: "#594331", school: "#88775e", space: "#171e35", ship: "#34434d",
+    archive: "#594331", school: "#88775e", space: "#171e35", observatory: "#263449", cinema: "#241b2b", ship: "#34434d",
     warehouse: "#5b5147", desert: "#c5a16b", city: "#555d66", castle: "#635a52", generic: "#4b5360"
   };
   box(g, 0, -.18, -1, 54, .36, 48, material(floorColor[env] || floorColor.generic, .9));
@@ -158,6 +158,42 @@ function buildSet(root: THREE.Group, lib: any, origin: THREE.Vector3, spec: Stor
     for (let i = 0; i < 14; i++) sphere(g, -24 + (i * 13 % 49), 7 + (i % 4) * 1.7, -17.8, .09, .09, .09, material("#e7f6ff", .2, .2));
     desk(-11, -4); desk(11, -4);
     const blue = new THREE.PointLight("#4bc8ff", 35, 48); blue.position.set(0, 6, -4); g.add(blue);
+  } else if (env === "observatory") {
+    const domeMat = new THREE.MeshStandardMaterial({ color: "#41556e", roughness: .25, metalness: .35, transparent: true, opacity: .2, side: THREE.DoubleSide });
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(22, 32, 18, 0, Math.PI * 2, 0, Math.PI / 2), domeMat);
+    dome.position.set(0, 0, -8); g.add(dome);
+    cylinder(g, 0, 4.5, -8, 21.8, 21.8, .28, material("#8799a9", .25, .75));
+    for (let i = 0; i < 32; i++) {
+      const a = i * 2.399, x = Math.cos(a) * (5 + (i % 5) * 2.4), z = -8 + Math.sin(a) * (5 + (i % 5) * 2.4);
+      sphere(g, x, 7 + (i % 4) * 1.5, z, .055 + (i % 3) * .025, .055 + (i % 3) * .025, .055, material("#e8f4ff", .18, .2));
+    }
+    const scope = cylinder(g, -10, 4.1, -3, .48, .62, 5.2, material("#65788d", .24, .72));
+    scope.rotation.x = Math.PI / 2.6; scope.rotation.z = -.16;
+    cylinder(g, -10, 1.45, -3, .12, .12, 2.8, material("#8998a7", .3, .7));
+    for (const x of [-11.2, -8.8]) {
+      const leg = cylinder(g, x, .85, -3, .075, .075, 2.1, material("#8798a7", .3, .7));
+      leg.rotation.z = x < -10 ? -.35 : .35;
+    }
+    box(g, 0, 7.6, -16.9, 15, .16, .2, material("#b9d8f4", .2, .4));
+    for (const x of [-18, 18]) sphere(g, x, 1.2, -12, 4, 2.6, 3.2, material("#303d4e", .95));
+    desk(10, -5);
+    const starGlow = new THREE.PointLight("#9cc9ff", 28, 42); starGlow.position.set(0, 9, -6); g.add(starGlow);
+  } else if (env === "cinema") {
+    box(g, 0, 6.1, -16.9, 24, 12, .22, material("#10141e", .5));
+    box(g, 0, 6.1, -16.72, 21, 9.2, .035, material("#d7e2ee", .75));
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 7; col++) {
+        const x = -17 + col * 5.6, z = 9 - row * 5.5;
+        box(g, x, 1.25, z, 2.6, 1.25, 1.7, material("#7b263e", .7));
+        box(g, x, 2.25, z + .55, 2.6, 1.5, .48, material("#9a3451", .68));
+        box(g, x, .65, z - .25, .22, .9, .22, material("#393b45", .4, .45));
+      }
+    }
+    box(g, 0, 1.6, 14, 3.8, 2.1, 2.6, material("#343b49", .35, .5));
+    box(g, 0, 2.8, 14, 1.8, .12, 1.1, material("#b9d4e7", .25, .4));
+    const projector = new THREE.SpotLight("#d8eaff", 95, 55, Math.PI / 9, .4, 1.2);
+    projector.position.set(0, 4.2, 13); projector.target.position.set(0, 6, -16); g.add(projector, projector.target);
+    const aisle = new THREE.PointLight("#d34d69", 9, 28); aisle.position.set(0, 1.2, 4); g.add(aisle);
   } else if (env === "ship") {
     for (const x of [-20, -10, 0, 10, 20]) {
       cylinder(g, x, 2.8, -14, .12, .12, 5.6, material("#a6b1b8", .35, .75));
