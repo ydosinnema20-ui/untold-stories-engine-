@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert UNTOLD STORIES story.json into a BlockRig project brief."""
+"""Convert a fresh UNTOLD STORIES episode into five BlockRig cinematic shots."""
 import json, re, sys, os
 from pathlib import Path
 
@@ -20,18 +20,19 @@ def captions(text):
 
 def emotion(text):
     t = text.lower()
-    if any(w in t for w in ["ran", "chased", "storm", "alarm", "panic", "suddenly"]): return "scared"
-    if any(w in t for w in ["discovered", "found", "revealed", "realized"]): return "shocked"
-    if any(w in t for w in ["missing", "alone", "lost", "silence"]): return "sad"
+    if any(w in t for w in ["ran", "chased", "storm", "alarm", "panic", "suddenly", "screamed"]): return "scared"
+    if any(w in t for w in ["discovered", "found", "revealed", "realized", "opened"]): return "shocked"
+    if any(w in t for w in ["missing", "alone", "lost", "silence", "disappeared"]): return "sad"
+    if any(w in t for w in ["smiled", "laughed", "relief", "safe"]): return "happy"
     return "determined"
 
-def camera(i, total):
+def camera(i):
     options = [
-      "wide establishing shot, slow crane down",
-      "medium over-the-shoulder tracking shot",
-      "tight close-up, slow push in",
-      "low angle reveal, short orbit",
-      "wide final shot, slow pull back"
+      "wide establishing shot, slow crane down, reveal the full location",
+      "medium over-the-shoulder tracking shot following the hero",
+      "tight close-up on the clue, slow cinematic push in",
+      "low angle reveal, short orbit as the discovery happens",
+      "wide final shot, slow pull back after the twist"
     ]
     return options[min(i, len(options)-1)]
 
@@ -46,11 +47,24 @@ for i, beat in enumerate(beats[:5]):
     scene = clean(beat.get("scene")) or f"story beat {i+1}"
     if not narration:
         narration = clean((story.get("narration") or "").split("\n\n")[min(i,4)])
-    # Give each beat a distinct physical action and a camera instruction tied to its visual prompt.
     action = prompt or narration
-    shots.extend([
-      f"### s{i+1:02d} · {location}\n> {narration}\n\n- captions: {captions(narration)}\n- action: {action}\n- camera: {camera(i, len(beats))}\n- faces: hero={emotion(narration)}\n- mood: tense\n- time: night\n- min: 2.0\n"
-    ])
+    mood = "suspenseful"
+    text = (scene + " " + narration + " " + action).lower()
+    if any(w in text for w in ["storm", "rain", "thunder", "lightning"]):
+        mood = "stormy suspense"
+    elif any(w in text for w in ["escape", "chase", "run", "alarm"]):
+        mood = "urgent"
+    shots.append(
+      f"### s{i+1:02d} · story{i+1:02d}\n"
+      f"> {narration}\n\n"
+      f"- captions: {captions(narration)}\n"
+      f"- action: {action}\n"
+      f"- camera: {camera(i)}\n"
+      f"- faces: hero={emotion(narration)}\n"
+      f"- mood: {mood}\n"
+      f"- time: night\n"
+      f"- min: 2.0\n"
+    )
 
 story_md = f"""---
 title: {title}
@@ -64,7 +78,7 @@ size: 1080x1920
 - **Hook:** {clean(story.get('hook'))}
 - **Plot:** {clean(story.get('narration'))}
 - **Genre:** {genre}
-- **Length:** ~60 s, {len(shots)} story-specific shots, one primary location with beat-specific staging.
+- **Length:** ~60 s, five individually staged 3D sets, one for each story beat.
 
 ## Shots
 
@@ -73,14 +87,29 @@ project = Path(os.environ.get("BLOCKRIG_PROJECT", str(root / "output" / "blockri
 project.mkdir(parents=True, exist_ok=True)
 (project / "docs").mkdir(exist_ok=True)
 (project / "docs" / "story.md").write_text(story_md, encoding="utf-8")
+scene_notes = []
+for i, beat in enumerate(beats[:5]):
+    scene_notes.append(f"- story{i+1:02d}: {clean(beat.get('scene'))}. {clean(beat.get('visual_prompt'))}")
 (project / "docs" / "visuals.md").write_text(f"""# Visual direction
 
-This episode is set in {location}. Build a coherent, story-specific 3D environment rather than a generic room.
-Use Roblox-proportioned characters, expressive faces, visible hand-held clue props, readable silhouettes,
-cinematic lighting and soft contact shadows. Each shot must show the exact event described by its narration.
-Vary wide, medium, close-up, low-angle and over-the-shoulder coverage. Keep the hero and important clue
-inside the vertical safe area; reserve the lower third for captions. Use weather, time of day and lighting
-to support the {genre.lower()} mood. Keep character wardrobe, scale and identity consistent between cuts.
+The source location is {location}. The render builds five separate 3D environments from the actual story beats,
+not one reused room or generic background. Each shot receives its own set, lighting palette, location props,
+and a clue object chosen from its narration and visual prompt.
+
+Use Roblox-proportioned R15 characters, expressive faces, visible physical actions, readable silhouettes,
+cinematic lighting, soft contact shadows and moving camera coverage. Keep the hero and important clue inside
+the vertical safe area; reserve the lower third for captions. Keep character identity and wardrobe consistent.
+
+## Story-specific sets
+
+{chr(10).join(scene_notes)}
+
+## Render look
+
+- 1080x1920 vertical, 30 FPS, H.264.
+- Saturated, polished game-world look; environment-specific colors and practical lights.
+- Wide establishing coverage, tracking movement, clue close-ups, reveal angles and a final pull-back.
+- Keep all key action above the caption band and away from the right-side Shorts controls.
 """, encoding="utf-8")
 (project / "docs" / "audio.md").write_text("""# Audio
 
@@ -96,5 +125,5 @@ to support the {genre.lower()} mood. Keep character wardrobe, scale and identity
 Use one consistent English narrator. Deliver suspense calmly at first, increase urgency through the reveal,
 and leave a short pause before the final twist. Keep music and sound effects below narration.
 """, encoding="utf-8")
-(project / "docs" / "feedback.md").write_text("# Render review\n\n- First experimental render; inspect character consistency, scene/story match, action readability and pacing.\n", encoding="utf-8")
+(project / "docs" / "feedback.md").write_text("# Render review\n\n- Verify each shot uses its own story-specific 3D environment, physical clue props, readable character action, camera movement and clear captions.\\n", encoding="utf-8")
 print(f"Created BlockRig story brief: {len(shots)} shots | {title} | {location}")
