@@ -37,6 +37,8 @@ def camera(i):
     return options[min(i, len(options)-1)]
 
 title = clean(story.get("title")) or "Untold Story"
+if title in {"\\", "/", "|", "-"} or len(title) < 4:
+    title = "The Last Signal at " + (location or "the unknown location")
 slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") or "untold-story"
 location = clean(story.get("location")) or "mysterious location"
 genre = clean(story.get("genre")) or "Mystery"
@@ -113,9 +115,10 @@ the vertical safe area; reserve the lower third for captions. Keep character ide
 """, encoding="utf-8")
 (project / "docs" / "audio.md").write_text("""# Audio
 
+## Voice
+
 - engine: chatterbox-js
 - voice: af_bella
-- expressive: 1
 - tempo: 1
 - gap: 0.12
 - commaPause: 0.14
