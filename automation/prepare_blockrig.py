@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""Prepare a fresh BlockRig project with story-specific sets and resilient CC0 assets."""
+import json, re, shutil, sys
+from pathlib import Path
+
+story_path = Path(sys.argv[1] if len(sys.argv) > 1 else "output/story.json")
+project = Path(sys.argv[2] if len(sys.argv) > 2 else "vendor/blockrig/episodes/untold-stories")
+story = json.loads(story_path.read_text(encoding="utf-8"))
+beats = (story.get("visual_beats") or [])[:5]
+if len(beats) < 4:
+    raise SystemExit("Expected at least four story beats for the 3D set builder")
+
+def clean(value):
+    return re.sub(r"\s+", " ", str(value or "")).strip()
+
+def classify(text):
+    t = text.lower()
+    rules = [
+        ("aquarium", r"aquarium|underwater|ocean|sea life|fish tank|submarine"),
+        ("forest", r"forest|woods|woodland|jungle|treehouse|wilderness|campground"),
+        ("space", r"space station|spaceship|spacecraft|planet|galaxy|moon base|alien"),
+        ("hospital", r"hospital|clinic|emergency room|medical|patient|ward|ambulance"),
+        ("laboratory", r"laboratory|lab |research station|science lab|experiment|reactor|control room"),
+        ("archive", r"archive|library|museum|records room|vault|basement|storage room"),
+        ("school", r"school|classroom|university|college|campus|student"),
+        ("ship", r"ship|boat|harbor|port|lighthouse|submarine|deck"),
+        ("warehouse", r"warehouse|factory|industrial|workshop|loading dock|garage"),
+        ("desert", r"desert|motel|roadside|canyon|dunes|arid"),
+        ("castle", r"castle|fortress|dungeon|medieval|palace"),
+        ("city", r"city|town|street|downtown|apartment|building|hotel|train station|subway"),
+    ]
+    for name, pattern in rules:
+        if re.search(pattern, t):
+            return name
+    return "generic"
+
+indoor_envs = {"aquarium", "space", "hospital", "laboratory", "archive", "school", "ship", "warehouse", "castle", "generic"}
+location = clean(story.get("location")) or "mysterious location"
+specs = []
+for i, beat in enumerate(beats):
+    scene = clean(beat.get("scene")) or f"Story beat {i+1}"
+    narration = clean(beat.get("narration"))
+    prompt = clean(beat.get("visual_prompt"))
+    env = classify(location + " " + scene + " " + prompt)
+    specs.append({
+        "id": f"story{i+1:02d}",
+        "environment": env,
+        "indoor": env in indoor_envs,
+        "location": location,
+        "scene": scene,
+        "narration": narration,
+        "prompt": prompt,
+    })
+
+# Replace fragile Poly Pizza fetches with local-project Kenney CC0 GLBs.
+manifest_path = project / "assets" / "manifest.json"
+manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+manifest.pop("polypizza", None)
+manifest.setdefault("github", {})["kenney-animals"] = {
+    "base": "https://raw.githubusercontent.com/Hidencod/tge-assets/main/packs/cube-pets/",
+    "files": ["animal-dog.glb", "animal-parrot.glb"],
+    "licence": "CC0 1.0",
+    "author": "Kenney (kenney.nl)",
+    "page": "https://github.com/Hidencod/tge-assets",
+}
+manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
+assets_path = project / "src" / "world" / "assets.ts"
+assets = assets_path.read_text(encoding="utf-8")
+assets = assets.replace('"polypizza/bird.glb"', '"github/kenney-animals/animal-parrot.glb"')
+assets = assets.replace('"polypizza/shiba.glb"', '"github/kenney-animals/animal-dog.glb"')
+if "polypizza/" in assets:
+    raise SystemExit("Unexpected Poly Pizza asset reference remains in src/world/assets.ts")
+assets_path.write_text(assets, encoding="utf-8")
+
+performance_path = project / "src" / "direction" / "performance.ts"
+performance = performance_path.read_text(encoding="utf-8")
+performance = performance.replace(' world.lib.pose(world.dog, "Walk", local);', ' // Kenney CC0 dog is a static mesh; position is animated by the shot path.')
+performance_path.write_text(performance, encoding="utf-8")
+
+# Install the shared story-set builder and the generated per-shot scene manifest.
+source_builder = Path(__file__).with_name("blockrig_story_environments.ts")
+target_builder = project / "src" / "world" / "storyEnvironments.ts"
+shutil.copyfile(source_builder, target_builder)
+(project / "src" / "world" / "storyWorld.json").write_text(json.dumps(specs, indent=2) + "\n", encoding="utf-8")
+
+world_path = project / "src" / "world" / "World.ts"
+world = world_path.read_text(encoding="utf-8")
+def replace_once(old, new, label):
+    global world
+    if old not in world:
+        raise SystemExit("BlockRig template changed; cannot safely patch " + label)
+    world = world.replace(old, new, 1)
+
+replace_once(
+    'import type { RobloxCast } from "../cast/roblox";',
+    'import type { RobloxCast } from "../cast/roblox";\nimport storySpecs from "./storyWorld.json";\nimport { buildStoryEnvironments } from "./storyEnvironments";',
+    "story-world imports",
+)
+replace_once(
+    '  const roomMap = rb?.maps[ROBLOX_ROOM.map];',
+    '  let bedroomRoot: THREE.Group | null = null;\n  const roomMap = rb?.maps[ROBLOX_ROOM.map];',
+    "bedroom root reference",
+)
+replace_once(
+    '    const room = new THREE.Group(); room.position.copy(B); root.add(room);',
+    '    const room = new THREE.Group(); bedroomRoot = room; room.position.copy(B); root.add(room);',
+    "bedroom root assignment",
+)
+replace_once(
+    '  const dog = lib.model("dog", { height: 2.6 }); dog.userData.noCollide = true; root.add(dog); // moving things: not colliders',
+    '  const dog = lib.model("dog", { height: 2.6 }); dog.userData.noCollide = true; root.add(dog); // Kenney CC0 fallback model\n  const storySets = buildStoryEnvironments(root, lib, lawn, storySpecs as any[]);\n  for (const [id, point] of Object.entries(storySets.locations)) (LOCATIONS as any)[id] = point;',
+    "story environment creation",
+)
+replace_once(
+    '      const inside = o.location === "bedroom";',
+    '      for (const [id, group] of Object.entries(storySets.groups)) group.visible = id === o.location;\n      const storyMode = !!storySets.groups[o.location];\n      street.visible = !storyMode && o.location !== "bedroom";\n      if (bedroomRoot) bedroomRoot.visible = !storyMode && o.location === "bedroom";\n      const inside = o.location === "bedroom" || storySets.indoor.has(o.location);',
+    "story environment visibility",
+)
+world_path.write_text(world, encoding="utf-8")
+
+print("Prepared " + str(len(specs)) + " unique 3D sets: " + ", ".join(s["environment"] for s in specs))
+print("Removed Poly Pizza network dependency; replaced with Kenney CC0 dog/parrot assets.")
