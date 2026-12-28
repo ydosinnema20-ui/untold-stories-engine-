@@ -77,7 +77,8 @@ function addClue(g: THREE.Group, text: string, lib: any) {
     box(g, -.2, 1.12, -2.6, 1.25, .48, .85, material("#202b38", .32, .5));
     cylinder(g, .45, 1.65, -2.6, .045, .045, .9, material("#c8d6df", .25, .7));
     sphere(g, -.45, 1.38, -2.95, .09, .09, .09, material("#ff3f54", .2, .2));
-  }\n  if (/flashlight|torch|beam|light/.test(t)) {
+  }
+  if (/flashlight|torch|beam|light/.test(t)) {
     cylinder(g, 1.1, 1.08, -2.5, .12, .17, .72, material("#333c4b", .32, .7)).rotation.z = Math.PI / 2;
     sphere(g, 1.48, 1.08, -2.5, .15, .15, .15, material("#fff0b0", .22, .1)).userData.noCollide = true;
   }
