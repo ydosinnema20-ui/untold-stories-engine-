@@ -142,6 +142,26 @@ new_use_voice = """async function useVoice(who) {
 replace_voice_once(old_use_voice, new_use_voice, "external reference voice sample")
 voice_path.write_text(voice, encoding="utf-8")
 
+# GitHub-hosted runners do not expose a compatible physical GPU. Remotion 4's
+# ANGLE backend fails there; SwANGLE uses SwiftShader through ANGLE and supports
+# WebGL/Three.js in software. Patch both preview QA and final shot rendering.
+renderer_patches = [
+    (engine_root / "src" / "cli" / "cinematic.mjs",
+     'const common={serveUrl,browserExecutable,chromiumOptions:{gl:"angle"}};',
+     'const common={serveUrl,browserExecutable,chromiumOptions:{gl:"swangle"}};'),
+    (engine_root / "src" / "cli" / "render.mjs",
+     'const chromiumOptions = { gl: "angle" };',
+     'const chromiumOptions = { gl: "swangle" };'),
+]
+for renderer_path, old_renderer, new_renderer in renderer_patches:
+    renderer_source = renderer_path.read_text(encoding="utf-8")
+    if old_renderer in renderer_source:
+        renderer_source = renderer_source.replace(old_renderer, new_renderer, 1)
+        renderer_path.write_text(renderer_source, encoding="utf-8")
+    elif new_renderer not in renderer_source:
+        raise SystemExit("BlockRig renderer template changed; cannot safely select software WebGL in " + str(renderer_path))
+print("Configured SwANGLE software WebGL for preview and final rendering.")
+
 # Install the shared story-set builder and the generated per-shot scene manifest.
 source_builder = Path(__file__).with_name("blockrig_story_environments.ts")
 target_builder = project / "src" / "world" / "storyEnvironments.ts"
