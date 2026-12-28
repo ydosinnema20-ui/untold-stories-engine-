@@ -119,6 +119,7 @@ the vertical safe area; reserve the lower third for captions. Keep character ide
 
 - engine: chatterbox-js
 - voice: af_bella
+- shift: none
 - tempo: 1
 - gap: 0.12
 - commaPause: 0.14
