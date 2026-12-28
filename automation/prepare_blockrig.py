@@ -21,6 +21,7 @@ def classify(text):
         ("space", r"space station|spaceship|spacecraft|planet|galaxy|moon base|alien"),
         ("observatory", r"observatory|planetarium|telescope|astronomy|stargazing"),
         ("cinema", r"cinema|movie theater|movie theatre|projection booth|screening room|film theater|film theatre"),
+        ("amusement", r"amusement park|theme park|carnival|fairground|roller coaster|funfair"),
         ("hospital", r"hospital|clinic|emergency room|medical|patient|ward|ambulance"),
         ("laboratory", r"laboratory|lab |research station|science lab|experiment|reactor|control room"),
         ("archive", r"archive|library|museum|records room|vault|basement|storage room"),
