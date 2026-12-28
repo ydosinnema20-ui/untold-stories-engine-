@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Convert UNTOLD STORIES story.json into a BlockRig project brief."""
-import json, re, sys
+import json, re, sys, os
 from pathlib import Path
 
 root = Path.cwd()
@@ -69,7 +69,7 @@ size: 1080x1920
 ## Shots
 
 """ + "\n".join(shots)
-project = root / "output" / "blockrig-project"
+project = Path(os.environ.get("BLOCKRIG_PROJECT", str(root / "output" / "blockrig-project")))
 project.mkdir(parents=True, exist_ok=True)
 (project / "docs").mkdir(exist_ok=True)
 (project / "docs" / "story.md").write_text(story_md, encoding="utf-8")
