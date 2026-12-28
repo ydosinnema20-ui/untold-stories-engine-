@@ -16,14 +16,14 @@ def clean(s):
 def captions(text):
     words = re.findall(r"[A-Za-z0-9’'-]+", text.upper())
     chunks = [" ".join(words[i:i+4]) for i in range(0, len(words), 4)]
-    return " | ".join(chunks[:8])
+    return " | ".join(chunks)
 
 def emotion(text):
     t = text.lower()
     if any(w in t for w in ["ran", "chased", "storm", "alarm", "panic", "suddenly"]): return "scared"
     if any(w in t for w in ["discovered", "found", "revealed", "realized"]): return "shocked"
     if any(w in t for w in ["missing", "alone", "lost", "silence"]): return "sad"
-    return "serious"
+    return "determined"
 
 def camera(i, total):
     options = [
