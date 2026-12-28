@@ -19,6 +19,8 @@ def classify(text):
         ("aquarium", r"aquarium|underwater|ocean|sea life|fish tank|submarine"),
         ("forest", r"forest|woods|woodland|jungle|treehouse|wilderness|campground"),
         ("space", r"space station|spaceship|spacecraft|planet|galaxy|moon base|alien"),
+        ("observatory", r"observatory|planetarium|telescope|astronomy|stargazing"),
+        ("cinema", r"cinema|movie theater|movie theatre|projection booth|screening room|film theater|film theatre"),
         ("hospital", r"hospital|clinic|emergency room|medical|patient|ward|ambulance"),
         ("laboratory", r"laboratory|lab |research station|science lab|experiment|reactor|control room"),
         ("archive", r"archive|library|museum|records room|vault|basement|storage room"),
@@ -34,7 +36,7 @@ def classify(text):
             return name
     return "generic"
 
-indoor_envs = {"aquarium", "space", "hospital", "laboratory", "archive", "school", "ship", "warehouse", "castle", "generic"}
+indoor_envs = {"aquarium", "space", "observatory", "cinema", "hospital", "laboratory", "archive", "school", "ship", "warehouse", "castle", "generic"}
 location = clean(story.get("location")) or "mysterious location"
 specs = []
 for i, beat in enumerate(beats):
@@ -51,6 +53,18 @@ for i, beat in enumerate(beats):
         "narration": narration,
         "prompt": prompt,
     })
+
+# Approve only the reviewed native install scripts required by the render toolchain.
+package_path = project / "package.json"
+package_json = json.loads(package_path.read_text(encoding="utf-8"))
+package_json["allowScripts"] = {
+    "bun": True,
+    "esbuild": True,
+    "onnxruntime-node": True,
+    "sharp": True,
+    "protobufjs": True,
+}
+package_path.write_text(json.dumps(package_json, indent=2) + "\\n", encoding="utf-8")
 
 # Replace fragile Poly Pizza fetches with local-project Kenney CC0 GLBs.
 manifest_path = project / "assets" / "manifest.json"
