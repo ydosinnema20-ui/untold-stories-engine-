@@ -111,7 +111,7 @@ replace_voice_once(
     'const kokoro = useQwen || externalVoiceSample ? null : await KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", { dtype: "fp32", device: "cpu" });',
     "skip Kokoro model when external reference exists",
 )
-old_use_voice = `async function useVoice(who) {
+old_use_voice = """async function useVoice(who) {
   if(useQwen||refs.has(who))return;
   const v = who === "narrator" ? { voice: cfg.voice, pitch: cfg.pitch } : VOICES[who];
   const k = await kokoro.generate(cfg.prompt, { voice: v.voice, speed: 0.95 });
@@ -120,8 +120,8 @@ old_use_voice = `async function useVoice(who) {
   ff(`${tmp}/k.wav`, file, Math.abs(v.pitch - 1) > 1e-3 ? `rubberband=pitch=${v.pitch}:formant=shifted` : "anull", useFish?24000:chatter.SR);
   if(useFish)refs.set(who,file);
   else await cb.setVoice(readPcm(file,chatter.SR));
-}`;
-new_use_voice = `async function useVoice(who) {
+}"""
+new_use_voice = """async function useVoice(who) {
   if(useQwen||refs.has(who))return;
   const v = who === "narrator" ? { voice: cfg.voice, pitch: cfg.pitch } : VOICES[who];
   const file=useFish?path.join(tmp,"ref-"+refs.size+".wav"):path.join(tmp,"prompt.wav");
@@ -136,7 +136,7 @@ new_use_voice = `async function useVoice(who) {
   }
   if(useFish)refs.set(who,file);
   else await cb.setVoice(readPcm(file,chatter.SR));
-}`;
+}"""
 replace_voice_once(old_use_voice, new_use_voice, "external reference voice sample")
 voice_path.write_text(voice, encoding="utf-8")
 
