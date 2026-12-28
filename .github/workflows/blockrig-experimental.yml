@@ -1,6 +1,9 @@
 name: BlockRig experimental render
 
 on:
+  push:
+    paths:
+      - '.github/workflows/blockrig-experimental.yml'
   workflow_dispatch:
     inputs:
       genre:
