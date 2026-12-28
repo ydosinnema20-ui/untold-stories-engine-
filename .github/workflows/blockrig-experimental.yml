@@ -1,0 +1,92 @@
+name: BlockRig experimental render
+
+on:
+  workflow_dispatch:
+    inputs:
+      genre:
+        description: Story genre
+        required: false
+        default: Mystery
+        type: choice
+        options:
+          - Mystery
+          - Psychological thriller
+          - Emotional story
+          - Unexplained event
+          - Plot twist
+      title:
+        description: Optional title
+        required: false
+        type: string
+      premise:
+        description: Optional story premise
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: blockrig-experiment
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install system tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg git python3-venv
+      - name: Generate a fresh story
+        env:
+          STORY_TITLE: \${{ inputs.title }}
+          STORY_PREMISE: \${{ inputs.premise }}
+          STORY_GENRE: \${{ inputs.genre }}
+          GITHUB_RUN_ID: \${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: \${{ github.run_attempt }}
+        run: node automation/generate.mjs
+      - name: Fetch pinned BlockRig source
+        run: |
+          git clone https://github.com/dimasma0305/blockrig.git vendor/blockrig
+          git -C vendor/blockrig checkout fc34e95149f1aa0188ba1cab161a682e400047ba
+      - name: Install BlockRig template dependencies
+        working-directory: vendor/blockrig/examples/template
+        run: npm install --no-audit --no-fund
+      - name: Adapt the story to authored 3D shots
+        run: |
+          python automation/blockrig_story_build.py output/story.json
+          cp -a vendor/blockrig/examples/template/. output/blockrig-project/
+          # Replace the template's sample audio direction with the generated episode's direction.
+          cp output/blockrig-project/docs/story.md output/blockrig-project/docs/story.md
+      - name: Compile story and prepare assets
+        working-directory: output/blockrig-project
+        run: |
+          npm install --no-audit --no-fund
+          npm run docs
+          npm run assets
+      - name: Render cinematic preview and quality checks
+        working-directory: output/blockrig-project
+        env:
+          CONCURRENCY: "2"
+        run: npm run cinematic -- --preview --quality draft
+      - name: Upload preview and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: blockrig-preview-\${{ github.run_number }}
+          path: |
+            output/blockrig-project/out/
+            output/blockrig-project/docs/
+            output/story.json
+          if-no-files-found: warn
+          retention-days: 7
