@@ -83,10 +83,29 @@ jobs:
           node --input-type=module -e 'import { phonemize } from "phonemizer"; const p = await phonemize("The quiet room held a secret.", "en-us"); if (!p || !p.length) throw new Error("English phonemizer returned no phones"); console.log("eSpeak phonemizer ready:", p.join(" "));'
           npm run docs
           npm run assets
+      - name: Generate a natural narrator reference sample
+        working-directory: vendor/blockrig/episodes/untold-stories
+        run: |
+          python -m venv .piper-venv
+          . .piper-venv/bin/activate
+          pip install --no-cache-dir piper-tts
+          mkdir -p assets/audio
+          curl -fsSL https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium/en_US-amy-medium.onnx -o assets/audio/en_US-amy-medium.onnx
+          curl -fsSL https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium/en_US-amy-medium.onnx.json -o assets/audio/en_US-amy-medium.onnx.json
+          printf '%s\\n' "In this world, every secret leaves a trace. Tonight, the last shift will reveal what nobody was meant to see." | .piper-venv/bin/piper --model assets/audio/en_US-amy-medium.onnx --output_file assets/audio/voice-reference.wav
+          test -s assets/audio/voice-reference.wav
+      - name: Generate and cache Chatterbox narration
+        working-directory: vendor/blockrig/episodes/untold-stories
+        env:
+          BLOCKRIG_VOICE_SAMPLE: assets/audio/voice-reference.wav
+          VOICE_ENGINE: chatterbox-js
+        run: npm run voice
       - name: Render the complete cinematic video
         working-directory: vendor/blockrig/episodes/untold-stories
         env:
           CONCURRENCY: "2"
+          BLOCKRIG_VOICE_SAMPLE: assets/audio/voice-reference.wav
+          VOICE_ENGINE: chatterbox-js
         run: npm run cinematic -- --quality high --no-roblox
       - name: Validate final MP4
         working-directory: vendor/blockrig/episodes/untold-stories
@@ -129,6 +148,7 @@ jobs:
             vendor/blockrig/episodes/untold-stories/out/
             vendor/blockrig/episodes/untold-stories/docs/
             vendor/blockrig/episodes/untold-stories/assets/credits.json
+            vendor/blockrig/episodes/untold-stories/assets/audio/voice-reference.wav
             output/story.json
           if-no-files-found: warn
           retention-days: 7
