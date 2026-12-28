@@ -59,23 +59,21 @@ jobs:
         run: |
           git clone https://github.com/dimasma0305/blockrig.git vendor/blockrig
           git -C vendor/blockrig checkout fc34e95149f1aa0188ba1cab161a682e400047ba
-      - name: Install BlockRig template dependencies
-        working-directory: vendor/blockrig/examples/template
-        run: npm install --no-audit --no-fund
-      - name: Adapt the story to authored 3D shots
-        run: |
-          python automation/blockrig_story_build.py output/story.json
-          cp -a vendor/blockrig/examples/template/. output/blockrig-project/
-          # Replace the template's sample audio direction with the generated episode's direction.
-          cp output/blockrig-project/docs/story.md output/blockrig-project/docs/story.md
+      - name: Create a project from the pinned BlockRig template
+        working-directory: vendor/blockrig
+        run: node src/cli/new-video.mjs episodes/untold-stories "UNTOLD STORIES"
+      - name: Adapt the generated story into BlockRig shots
+        env:
+          BLOCKRIG_PROJECT: vendor/blockrig/episodes/untold-stories
+        run: python automation/blockrig_story_build.py output/story.json
       - name: Compile story and prepare assets
-        working-directory: output/blockrig-project
+        working-directory: vendor/blockrig/episodes/untold-stories
         run: |
           npm install --no-audit --no-fund
           npm run docs
           npm run assets
       - name: Render cinematic preview and quality checks
-        working-directory: output/blockrig-project
+        working-directory: vendor/blockrig/episodes/untold-stories
         env:
           CONCURRENCY: "2"
         run: npm run cinematic -- --preview --quality draft
@@ -85,8 +83,8 @@ jobs:
         with:
           name: blockrig-preview-\${{ github.run_number }}
           path: |
-            output/blockrig-project/out/
-            output/blockrig-project/docs/
+            vendor/blockrig/episodes/untold-stories/out/
+            vendor/blockrig/episodes/untold-stories/docs/
             output/story.json
           if-no-files-found: warn
           retention-days: 7
