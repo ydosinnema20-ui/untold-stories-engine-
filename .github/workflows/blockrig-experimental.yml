@@ -51,7 +51,7 @@ jobs:
       - name: Install system tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg git python3-venv
+          sudo apt-get install -y ffmpeg git python3-venv espeak-ng
       - name: Generate a fresh story
         env:
           STORY_TITLE: ${{ inputs.title }}
@@ -80,6 +80,7 @@ jobs:
         working-directory: vendor/blockrig/episodes/untold-stories
         run: |
           npm install --no-audit --no-fund
+          node --input-type=module -e 'import { phonemize } from "phonemizer"; const p = await phonemize("The quiet room held a secret.", "en-us"); if (!p || !p.length) throw new Error("English phonemizer returned no phones"); console.log("eSpeak phonemizer ready:", p.join(" "));'
           npm run docs
           npm run assets
       - name: Render the complete cinematic video
