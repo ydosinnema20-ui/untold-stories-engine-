@@ -73,7 +73,7 @@ function addClue(g: THREE.Group, text: string, lib: any) {
     box(g, 0, 1.02, -2.6, .95, .16, .7, material("#d3d9dc", .55, .22));
     sphere(g, .28, 1.17, -2.55, .09, .09, .09, material("#ffba42", .25, .2));
   }
-  if (/flashlight|torch|beam|light/.test(t)) {
+  if (/signal|radio|transmitter|frequency|static|beacon/.test(t)) {\n    box(g, -.2, 1.12, -2.6, 1.25, .48, .85, material("#202b38", .32, .5));\n    cylinder(g, .45, 1.65, -2.6, .045, .045, .9, material("#c8d6df", .25, .7));\n    sphere(g, -.45, 1.38, -2.95, .09, .09, .09, material("#ff3f54", .2, .2));\n  }\n  if (/flashlight|torch|beam|light/.test(t)) {
     cylinder(g, 1.1, 1.08, -2.5, .12, .17, .72, material("#333c4b", .32, .7)).rotation.z = Math.PI / 2;
     sphere(g, 1.48, 1.08, -2.5, .15, .15, .15, material("#fff0b0", .22, .1)).userData.noCollide = true;
   }
@@ -98,7 +98,7 @@ function buildSet(root: THREE.Group, lib: any, origin: THREE.Vector3, spec: Stor
   const indoor = spec.indoor;
   const floorColor: Record<string, string> = {
     aquarium: "#123e55", forest: "#526c3c", laboratory: "#303b4b", hospital: "#9db4b7",
-    archive: "#594331", school: "#88775e", space: "#171e35", observatory: "#263449", cinema: "#241b2b", ship: "#34434d",
+    archive: "#594331", school: "#88775e", space: "#171e35", observatory: "#263449", cinema: "#241b2b", amusement: "#4b394b", ship: "#34434d",
     warehouse: "#5b5147", desert: "#c5a16b", city: "#555d66", castle: "#635a52", generic: "#4b5360"
   };
   box(g, 0, -.18, -1, 54, .36, 48, material(floorColor[env] || floorColor.generic, .9));
@@ -158,6 +158,44 @@ function buildSet(root: THREE.Group, lib: any, origin: THREE.Vector3, spec: Stor
     for (let i = 0; i < 14; i++) sphere(g, -24 + (i * 13 % 49), 7 + (i % 4) * 1.7, -17.8, .09, .09, .09, material("#e7f6ff", .2, .2));
     desk(-11, -4); desk(11, -4);
     const blue = new THREE.PointLight("#4bc8ff", 35, 48); blue.position.set(0, 6, -4); g.add(blue);
+  } else if (env === "amusement") {
+    const wheelMat = material("#9aa9b9", .32, .7);
+    const wheel = new THREE.Mesh(new THREE.TorusGeometry(9, .28, 12, 64), wheelMat);
+    wheel.position.set(0, 10, -14); g.add(wheel);
+    cylinder(g, 0, 4.7, -14, .22, .22, 9.4, wheelMat);
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4;
+      const spoke = cylinder(g, Math.cos(a) * 4.5, 10 + Math.sin(a) * 4.5, -14, .095, .095, 9, wheelMat);
+      spoke.rotation.z = -a;
+      const colors = ["#d94c64", "#e7b54e", "#4b9fc5", "#7dba79"];
+      box(g, Math.cos(a) * 9, 10 + Math.sin(a) * 9 - .8, -14, 1.45, 1.35, 1.25, material(colors[i % colors.length], .55));
+      sphere(g, Math.cos(a) * 9, 10 + Math.sin(a) * 9 + .05, -13.3, .11, .11, .11, material("#f5e8b6"));
+    }
+    const coasterPath = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-22, 2.2, -4), new THREE.Vector3(-17, 7.5, -7),
+      new THREE.Vector3(-10, 11.5, -8), new THREE.Vector3(-3, 5, -7),
+      new THREE.Vector3(5, 3.2, -6), new THREE.Vector3(13, 9, -8),
+      new THREE.Vector3(21, 2.2, -5)
+    ]);
+    const track = new THREE.Mesh(new THREE.TubeGeometry(coasterPath, 80, .22, 8, false), material("#c94b55", .35, .6));
+    g.add(track);
+    for (let i = 0; i < 9; i++) {
+      const p = coasterPath.getPoint(i / 8);
+      cylinder(g, p.x, p.y / 2, p.z, .12, .12, p.y, material("#68747d", .45, .6));
+    }
+    box(g, -17, 2.4, 3, 5.2, 4.8, 3.6, material("#8a3949", .65));
+    box(g, -17, 5, 3, 5.7, .35, 4.1, material("#d6b66e", .45, .45));
+    box(g, -17, 2.8, 1.12, 2.4, 1.5, .12, glass("#8dd6e8"));
+    for (let i = 0; i < 6; i++) {
+      const pole = cylinder(g, -24 + i * 9.5, 4.2, 13, .12, .12, 8.4, material("#3f4b59", .4, .55));
+      const lamp = new THREE.PointLight(i % 2 ? "#e5a84c" : "#62b8db", 4, 13);
+      lamp.position.set(-24 + i * 9.5, 8.4, 13); g.add(lamp);
+    }
+    for (let i = 0; i < 8; i++) {
+      box(g, -22 + i * 6.2, .9, 17, 4.2, 1.8, .25, material("#424b56", .65));
+      box(g, -22 + i * 6.2, 2.05, 17, 4.2, .18, .3, material(i % 2 ? "#c65b61" : "#d4b86e", .5));
+    }
+    const parkGlow = new THREE.PointLight("#b94c75", 18, 38); parkGlow.position.set(0, 9, -5); g.add(parkGlow);
   } else if (env === "observatory") {
     const domeMat = new THREE.MeshStandardMaterial({ color: "#41556e", roughness: .25, metalness: .35, transparent: true, opacity: .2, side: THREE.DoubleSide });
     const dome = new THREE.Mesh(new THREE.SphereGeometry(22, 32, 18, 0, Math.PI * 2, 0, Math.PI / 2), domeMat);
