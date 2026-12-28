@@ -69,10 +69,13 @@ jobs:
         env:
           BLOCKRIG_PROJECT: vendor/blockrig/episodes/untold-stories
         run: python automation/blockrig_story_build.py output/story.json
+      - name: Install BlockRig engine dependencies
+        working-directory: vendor/blockrig
+        run: npm install --no-audit --no-fund --ignore-scripts
       - name: Compile story and prepare assets
         working-directory: vendor/blockrig/episodes/untold-stories
         run: |
-          npm install --no-audit --no-fund
+          npm install --no-audit --no-fund --ignore-scripts
           npm run docs
           npm run assets
       - name: Render cinematic preview and quality checks
