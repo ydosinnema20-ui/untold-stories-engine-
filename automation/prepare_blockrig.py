@@ -94,7 +94,8 @@ performance_path.write_text(performance, encoding="utf-8")
 
 # Use a small Piper-generated reference sample for Chatterbox instead of loading Kokoro's
 # worker-based phonemizer at render time. Chatterbox still creates and scores the final speech.
-voice_path = project / "src" / "cli" / "voice-js" / "make_voice.mjs"
+engine_root = project.parents[1]
+voice_path = engine_root / "src" / "cli" / "voice-js" / "make_voice.mjs"
 voice = voice_path.read_text(encoding="utf-8")
 def replace_voice_once(old, new, label):
     global voice
