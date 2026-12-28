@@ -93,7 +93,7 @@ jobs:
           python - <<'PY'
           import glob, json, os, subprocess
           from fractions import Fraction
-          files = sorted(glob.glob("out/*-hq-directed.mp4"))
+          files = sorted(glob.glob("out/*-hq-film.mp4"))
           if not files:
               raise SystemExit("No final HQ MP4 was produced")
           movie = files[-1]
