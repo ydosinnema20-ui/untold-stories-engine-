@@ -54,11 +54,11 @@ jobs:
           sudo apt-get install -y ffmpeg git python3-venv
       - name: Generate a fresh story
         env:
-          STORY_TITLE: \${{ inputs.title }}
-          STORY_PREMISE: \${{ inputs.premise }}
-          STORY_GENRE: \${{ inputs.genre }}
-          GITHUB_RUN_ID: \${{ github.run_id }}
-          GITHUB_RUN_ATTEMPT: \${{ github.run_attempt }}
+          STORY_TITLE: ${{ inputs.title }}
+          STORY_PREMISE: ${{ inputs.premise }}
+          STORY_GENRE: ${{ inputs.genre }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
         run: node automation/generate.mjs
       - name: Fetch pinned BlockRig source
         run: |
@@ -123,7 +123,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: untold-stories-blockrig-\${{ github.run_number }}
+          name: untold-stories-blockrig-${{ github.run_number }}
           path: |
             vendor/blockrig/episodes/untold-stories/out/
             vendor/blockrig/episodes/untold-stories/docs/
