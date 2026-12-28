@@ -75,7 +75,7 @@ jobs:
       - name: Compile story and prepare assets
         working-directory: vendor/blockrig/episodes/untold-stories
         run: |
-          npm install --no-audit --no-fund --ignore-scripts
+          npm install --no-audit --no-fund
           npm run docs
           npm run assets
       - name: Render cinematic preview and quality checks
