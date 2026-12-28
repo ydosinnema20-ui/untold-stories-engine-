@@ -110,7 +110,7 @@ jobs:
           CONCURRENCY: "2"
           BLOCKRIG_VOICE_SAMPLE: assets/audio/voice-reference.wav
           VOICE_ENGINE: chatterbox-js
-        run: npm run cinematic -- --quality high --no-roblox --gl=angle
+        run: npm run cinematic -- --quality high --no-roblox
       - name: Validate final MP4
         working-directory: vendor/blockrig/episodes/untold-stories
         run: |
