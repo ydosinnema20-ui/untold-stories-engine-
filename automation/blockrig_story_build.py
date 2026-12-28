@@ -38,7 +38,7 @@ def camera(i):
 
 title = clean(story.get("title")) or "Untold Story"
 if title in {"\\", "/", "|", "-"} or len(title) < 4:
-    title = "The Last Signal at " + (location or "the unknown location")
+    title = "The Last Signal"
 slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") or "untold-story"
 location = clean(story.get("location")) or "mysterious location"
 genre = clean(story.get("genre")) or "Mystery"
