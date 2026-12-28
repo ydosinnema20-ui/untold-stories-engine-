@@ -76,7 +76,7 @@ jobs:
       - name: Build story-specific 3D environments and safe CC0 assets
         run: python automation/prepare_blockrig.py output/story.json vendor/blockrig/episodes/untold-stories
       - name: Validate patched BlockRig voice script
-        run: node --check vendor/blockrig/episodes/untold-stories/src/cli/voice-js/make_voice.mjs
+        run: node --check vendor/blockrig/src/cli/voice-js/make_voice.mjs
       - name: Install BlockRig engine dependencies
         working-directory: vendor/blockrig
         run: npm install --no-audit --no-fund --ignore-scripts
